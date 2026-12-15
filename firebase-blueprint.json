@@ -1,0 +1,458 @@
+{
+  "entities": {
+    "Event": {
+      "title": "Event",
+      "description": "A live music performance, DJ club night, or special evening at St Moritz Soho.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "URL-friendly unique event slug."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Event headline."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["live-music", "dj-club-night", "special-evening"],
+          "description": "Programme classification."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "ISO calendar date YYYY-MM-DD."
+        },
+        "startTime": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 10,
+          "description": "Doors or start time."
+        },
+        "endTime": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 10,
+          "description": "Curfew or end time."
+        },
+        "performers": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240,
+          "description": "Line-up, band, or resident DJs."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000,
+          "description": "Editorial event description."
+        },
+        "availability": {
+          "type": "string",
+          "enum": ["Available", "Limited Tables", "Guest List Open", "Sold Out", "Members Priority"],
+          "description": "Admission availability status."
+        },
+        "ticketUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Ticket or table reservation path."
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Event photography path or URL."
+        },
+        "priceNote": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Entry or admission note without fabricated pricing."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether highlighted on the homepage."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether visible to the public and included in sitemap.xml."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["slug", "title", "category", "date", "startTime", "endTime", "performers", "description", "availability", "imageUrl", "published", "createdAt", "updatedAt"]
+    },
+    "DrinkItem": {
+      "title": "DrinkItem",
+      "description": "Cocktail, wine, spirit, mocktail, or bar snack item on the St Moritz Soho menu.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Signature Cocktails", "Classic Cocktails", "Mocktails", "Wines & Champagne", "Spirits & Digestifs", "Bar Snacks"]
+        },
+        "ingredients": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "price": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "category", "ingredients", "price", "sortOrder", "available", "updatedAt"]
+    },
+    "GalleryPhoto": {
+      "title": "GalleryPhoto",
+      "description": "Curated venue photograph for the St Moritz Soho gallery.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "altText": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 240
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "category": {
+          "type": "string",
+          "enum": ["The Room", "Live Stage", "Bar & Cocktails", "Heritage"]
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "altText", "imageUrl", "category", "sortOrder", "published", "createdAt"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Customer table reservation, private-hire enquiry, or membership application.",
+      "type": "object",
+      "properties": {
+        "enquiryType": {
+          "type": "string",
+          "enum": ["Event Reservation", "Private Hire", "Birthday Party", "Corporate Event", "Christmas Party", "Promoter Hire", "Membership Application", "General Enquiry"]
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 180
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "preferredDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "preferredTime": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "guestCount": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "eventSlug": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "marketingOptIn": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["New", "Reviewed", "Confirmed", "Archived"]
+        },
+        "utmSource": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "utmMedium": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "utmCampaign": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["enquiryType", "fullName", "email", "status", "marketingOptIn", "createdAt", "updatedAt"]
+    },
+    "VenueSettings": {
+      "title": "VenueSettings",
+      "description": "Official venue operational settings, opening hours, and contact metadata.",
+      "type": "object",
+      "properties": {
+        "venueName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "streetAddress": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "telephone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "instagramHandle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "hoursStatusNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "openingHours": {
+          "type": "array",
+          "description": "Bounded 7-day opening schedule."
+        },
+        "dressCode": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "admissionPolicy": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["venueName", "streetAddress", "hoursStatusNote", "openingHours", "updatedAt"]
+    },
+    "PageOverride": {
+      "title": "PageOverride",
+      "description": "Custom page copy and SEO metadata overrides managed via the admin dashboard.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "seoTitle": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 90
+        },
+        "seoDescription": {
+          "type": "string",
+          "minLength": 30,
+          "maxLength": 200
+        },
+        "heroHeadline": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "heroSubcopy": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "introCopy": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["slug", "seoTitle", "seoDescription", "updatedAt"]
+    },
+    "RedirectRule": {
+      "title": "RedirectRule",
+      "description": "Permanent or temporary URL redirect rules preserving backlinks and migrations.",
+      "type": "object",
+      "properties": {
+        "fromPath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "toPath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "statusCode": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["fromPath", "toPath", "statusCode", "active", "updatedAt"]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Privacy-safe conversion telemetry recorded only when UK GDPR / PECR consent is granted.",
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "enum": ["booking_conversion", "private_hire_enquiry", "telephone_click", "whatsapp_click", "directions_click", "instagram_click"]
+        },
+        "pagePath": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "utmSource": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "utmMedium": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "utmCampaign": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["eventType", "pagePath", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized venue management administrator.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/Event" },
+      "description": "Publicly queryable published events; admin-managed."
+    },
+    "/drinks/{drinkId}": {
+      "schema": { "$ref": "#/entities/DrinkItem" },
+      "description": "Bar menu items with pricing; admin-managed."
+    },
+    "/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryPhoto" },
+      "description": "Venue photography gallery items."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "PII-isolated customer enquiries and membership applications; public create, admin read/manage."
+    },
+    "/venueSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/VenueSettings" },
+      "description": "Canonical venue hours, address, and contact configuration."
+    },
+    "/pageOverrides/{pageKey}": {
+      "schema": { "$ref": "#/entities/PageOverride" },
+      "description": "Admin-editable SEO titles, meta descriptions, and page copy."
+    },
+    "/redirects/{redirectId}": {
+      "schema": { "$ref": "#/entities/RedirectRule" },
+      "description": "Permanent redirect rules for legacy URLs."
+    },
+    "/analyticsEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Conversion event tracking records (no PII); admin read."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Delegated admin user registry."
+    }
+  }
+}

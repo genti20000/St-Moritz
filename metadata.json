@@ -1,0 +1,6 @@
+{
+  "name": "St Moritz Soho",
+  "description": "St Moritz Soho — London's legendary underground nightclub, live music venue, and late-night cocktail bar at 159 Wardour Street, Soho, established 1960.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,312 @@
+import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  DEFAULT_VENUE_SETTINGS,
+  INITIAL_DRINKS,
+  INITIAL_EVENTS,
+  INITIAL_GALLERY,
+  INITIAL_REDIRECTS,
+} from './src/data/venueData.ts';
+import {
+  getRouteMeta,
+  renderHeadTagsHtml,
+  resolveBaseUrl,
+  ROUTE_META_MAP,
+} from './src/seo/metadata.ts';
+import type {
+  DrinkItem,
+  GalleryPhoto,
+  PageOverride,
+  RedirectRule,
+  VenueEvent,
+  VenueSettings,
+} from './src/types/venue.ts';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const isProd = process.env.NODE_ENV === 'production';
+
+interface FirebaseAppletCfg {
+  projectId: string;
+  apiKey: string;
+  firestoreDatabaseId: string;
+}
+
+interface CachedFirestorePublicData {
+  fetchedAt: number;
+  events: VenueEvent[];
+  drinks: DrinkItem[];
+  gallery: GalleryPhoto[];
+  settings: VenueSettings;
+  overrides: Record<string, PageOverride>;
+  redirects: RedirectRule[];
+}
+
+let cache: CachedFirestorePublicData | null = null;
+
+function readFirebaseConfig(): FirebaseAppletCfg | null {
+  try {
+    const cfgPath = path.resolve(__dirname, 'firebase-applet-config.json');
+    if (!fs.existsSync(cfgPath)) return null;
+    return JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as FirebaseAppletCfg;
+  } catch {
+    return null;
+  }
+}
+
+function decodeFirestoreValue(val: Record<string, unknown> | undefined): unknown {
+  if (!val) return undefined;
+  if ('stringValue' in val) return val.stringValue;
+  if ('booleanValue' in val) return val.booleanValue;
+  if ('integerValue' in val) return Number(val.integerValue);
+  if ('doubleValue' in val) return Number(val.doubleValue);
+  if ('timestampValue' in val) return val.timestampValue;
+  if ('arrayValue' in val) {
+    const arr = (val.arrayValue as { values?: Array<Record<string, unknown>> })?.values || [];
+    return arr.map((item) => decodeFirestoreValue(item));
+  }
+  if ('mapValue' in val) {
+    const fields = (val.mapValue as { fields?: Record<string, Record<string, unknown>> })?.fields || {};
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(fields)) {
+      out[k] = decodeFirestoreValue(v);
+    }
+    return out;
+  }
+  return undefined;
+}
+
+function decodeFirestoreDoc(docObj: { name?: string; fields?: Record<string, Record<string, unknown>> }) {
+  const id = docObj.name ? docObj.name.split('/').pop() || '' : '';
+  const data: Record<string, unknown> = { id };
+  if (docObj.fields) {
+    for (const [k, v] of Object.entries(docObj.fields)) {
+      data[k] = decodeFirestoreValue(v);
+    }
+  }
+  return data;
+}
+
+async function fetchCollectionRest(
+  cfg: FirebaseAppletCfg,
+  collectionName: string,
+): Promise<Array<Record<string, unknown>>> {
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/${encodeURIComponent(cfg.firestoreDatabaseId)}/documents/${encodeURIComponent(collectionName)}?pageSize=100&key=${encodeURIComponent(cfg.apiKey)}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 1800);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return [];
+    const json = (await res.json()) as {
+      documents?: Array<{ name?: string; fields?: Record<string, Record<string, unknown>> }>;
+    };
+    return (json.documents || []).map(decodeFirestoreDoc);
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function getServerVenueData(): Promise<CachedFirestorePublicData> {
+  const now = Date.now();
+  if (cache && now - cache.fetchedAt < 30_000) {
+    return cache;
+  }
+
+  const cfg = readFirebaseConfig();
+  if (!cfg || !cfg.projectId || cfg.projectId === 'remixed-project-id') {
+    return {
+      fetchedAt: now,
+      events: INITIAL_EVENTS,
+      drinks: INITIAL_DRINKS,
+      gallery: INITIAL_GALLERY,
+      settings: DEFAULT_VENUE_SETTINGS,
+      overrides: {},
+      redirects: INITIAL_REDIRECTS,
+    };
+  }
+
+  // Only fetch public non-PII collections for SSR & sitemap/redirects
+  const [rawEvents, rawOverrides, rawRedirects] = await Promise.all([
+    fetchCollectionRest(cfg, 'events'),
+    fetchCollectionRest(cfg, 'pageOverrides'),
+    fetchCollectionRest(cfg, 'redirects'),
+  ]);
+
+  const events: VenueEvent[] =
+    rawEvents.length > 0
+      ? (rawEvents as unknown as VenueEvent[]).filter((e) => e.published)
+      : INITIAL_EVENTS;
+
+  const overrides: Record<string, PageOverride> = {};
+  for (const row of rawOverrides as unknown as PageOverride[]) {
+    if (row.slug) overrides[row.slug] = row;
+  }
+
+  const redirects: RedirectRule[] =
+    rawRedirects.length > 0
+      ? (rawRedirects as unknown as RedirectRule[]).filter((r) => r.active)
+      : INITIAL_REDIRECTS;
+
+  cache = {
+    fetchedAt: now,
+    events,
+    drinks: INITIAL_DRINKS,
+    gallery: INITIAL_GALLERY,
+    settings: DEFAULT_VENUE_SETTINGS,
+    overrides,
+    redirects,
+  };
+  return cache;
+}
+
+function getBaseUrl(req: express.Request): string {
+  if (process.env.APP_URL) return resolveBaseUrl(process.env.APP_URL);
+  const proto = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'https';
+  const host = (req.headers['x-forwarded-host'] as string) || req.get('host') || 'www.stmoritzsoho.co.uk';
+  return resolveBaseUrl(`${proto}://${host}`);
+}
+
+async function startServer() {
+  const app = express();
+  app.set('trust proxy', true);
+
+  let vite: Awaited<ReturnType<typeof import('vite')['createServer']>> | null = null;
+  if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
+    vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'custom',
+    });
+    app.use(vite.middlewares);
+  } else {
+    app.use(express.static(path.resolve(__dirname, 'dist/client'), { index: false }));
+    app.use('/src/assets', express.static(path.resolve(__dirname, 'dist/client/src/assets')));
+  }
+
+  // Dynamic robots.txt with clean newlines and noindex protection
+  app.get('/robots.txt', (req, res) => {
+    const baseUrl = getBaseUrl(req);
+    res.type('text/plain').send(
+      [
+        'User-agent: *',
+        'Allow: /',
+        'Disallow: /admin',
+        'Disallow: /api/',
+        '',
+        `Sitemap: ${baseUrl}/sitemap.xml`,
+        '',
+      ].join('\n'),
+    );
+  });
+
+  // Dynamic XML Sitemap synced with published Firestore events
+  app.get('/sitemap.xml', async (req, res) => {
+    const baseUrl = getBaseUrl(req);
+    const data = await getServerVenueData();
+    const today = new Date().toISOString().slice(0, 10);
+
+    const staticUrls = Object.values(ROUTE_META_MAP)
+      .filter((r) => !r.noindex)
+      .map((r) => ({
+        loc: `${baseUrl}${r.slug === '/' ? '' : r.slug}`,
+        lastmod: today,
+        changefreq: r.slug === '/' || r.slug === '/whats-on' ? 'daily' : 'weekly',
+        priority: r.slug === '/' ? '1.0' : r.slug === '/whats-on' ? '0.9' : '0.8',
+      }));
+
+    const eventUrls = data.events
+      .filter((e) => e.published)
+      .map((e) => ({
+        loc: `${baseUrl}/events/${e.slug}`,
+        lastmod: today,
+        changefreq: 'daily',
+        priority: '0.85',
+      }));
+
+    const allUrls = [...staticUrls, ...eventUrls];
+    const xml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...allUrls.map(
+        (u) =>
+          `  <url>\n    <loc>${u.loc}</loc>\n    <lastmod>${u.lastmod}</lastmod>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`,
+      ),
+      '</urlset>',
+    ].join('\n');
+
+    res.set('Cache-Control', 'public, max-age=300');
+    res.type('application/xml').send(xml);
+  });
+
+  // Catch-all SSR handler with 301 redirects, per-route SEO head injection, and true HTTP 404
+  app.use('*', async (req, res, next) => {
+    const url = req.originalUrl;
+    const cleanPath = url.split('?')[0] || '/';
+    const normalizedPath = cleanPath === '/' ? '/' : cleanPath.replace(/\/+$/, '');
+
+    try {
+      const data = await getServerVenueData();
+
+      // Check permanent / temporary redirects
+      const redirect = data.redirects.find(
+        (r) => r.active && r.fromPath === normalizedPath,
+      );
+      if (redirect && (redirect.toPath.startsWith('/') || redirect.toPath.startsWith('https://'))) {
+        return res.redirect(redirect.statusCode === 302 ? 302 : 301, redirect.toPath);
+      }
+
+      const baseUrl = getBaseUrl(req);
+      let template: string;
+      let renderFn: (url: string, initialData: Record<string, unknown>) => string;
+
+      if (!isProd && vite) {
+        template = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf8');
+        template = await vite.transformIndexHtml(url, template);
+        const mod = await vite.ssrLoadModule('/src/entry-server.tsx');
+        renderFn = mod.render;
+      } else {
+        template = fs.readFileSync(path.resolve(__dirname, 'dist/client/index.html'), 'utf8');
+        const mod = await import(path.resolve(__dirname, 'dist/server/entry-server.js'));
+        renderFn = mod.render;
+      }
+
+      const routeInfo = getRouteMeta(normalizedPath, baseUrl, data.events, data.overrides);
+      const headTags = renderHeadTagsHtml(normalizedPath, baseUrl, data.events, data.overrides);
+      const appHtml = renderFn(normalizedPath, {
+        initialEvents: data.events,
+        initialDrinks: data.drinks,
+        initialGallery: data.gallery,
+        initialSettings: data.settings,
+        initialOverrides: data.overrides,
+      });
+
+      const html = template
+        .replace('<!--ssr-head-->', headTags)
+        .replace('<!--ssr-outlet-->', appHtml);
+
+      if (routeInfo.meta.noindex || routeInfo.isNotFound) {
+        res.set('X-Robots-Tag', 'noindex, nofollow');
+      } else {
+        res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+      }
+
+      const status = routeInfo.isNotFound ? 404 : 200;
+      res.status(status).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+    } catch (err) {
+      if (!isProd && vite) {
+        vite.ssrFixStacktrace(err as Error);
+      }
+      next(err);
+    }
+  });
+
+  const port = Number(process.env.PORT) || 3000;
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`St Moritz Soho server listening on http://0.0.0.0:${port}`);
+  });
+}
+
+startServer();
