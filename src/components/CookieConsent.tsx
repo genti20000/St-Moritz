@@ -10,9 +10,14 @@ import {
 interface CookieConsentProps {
   forceOpen?: boolean;
   onCloseForce?: () => void;
+  onNavigate?: (path: string) => void;
 }
 
-export const CookieConsent: React.FC<CookieConsentProps> = ({ forceOpen, onCloseForce }) => {
+export const CookieConsent: React.FC<CookieConsentProps> = ({
+  forceOpen,
+  onCloseForce,
+  onNavigate,
+}) => {
   const [pref, setPref] = useState<ConsentPreference>('essential');
   const [visible, setVisible] = useState(false);
 
@@ -47,14 +52,29 @@ export const CookieConsent: React.FC<CookieConsentProps> = ({ forceOpen, onClose
     >
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="font-display text-lg text-[#F2ECE1]">Privacy & Cookie Notice (UK GDPR)</h2>
+          <h2 className="font-display text-lg text-[#F2ECE1]">Privacy &amp; Cookie Notice</h2>
           <span className="text-xs font-mono text-[#B4AA9B]">
             {pref === 'all' ? 'Analytics On' : 'Essential Only'}
           </span>
         </div>
         <p className="text-xs leading-relaxed text-[#B4AA9B]">
-          We use strictly necessary storage for reservations and security. Optional analytics cookies
-          (GA4 &amp; referral attribution) are only activated with your explicit PECR consent.
+          We use strictly necessary browser storage for consent preferences and form submissions.
+          Optional analytics are only enabled if you accept.{' '}
+          <a
+            href="/privacy"
+            onClick={(e) => {
+              if (onNavigate) {
+                e.preventDefault();
+                setVisible(false);
+                onCloseForce?.();
+                onNavigate('/privacy');
+              }
+            }}
+            className="text-[#C8A252] underline"
+          >
+            Read our Privacy Notice
+          </a>
+          .
         </p>
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <button

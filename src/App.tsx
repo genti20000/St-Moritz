@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import {
@@ -6,6 +6,7 @@ import {
   INITIAL_DRINKS,
   INITIAL_EVENTS,
   INITIAL_GALLERY,
+  INITIAL_REDIRECTS,
 } from './data/venueData';
 import {
   fetchPageOverrides,
@@ -14,16 +15,19 @@ import {
   fetchPublicGallery,
   fetchVenueSettings,
 } from './lib/venueService';
-import { AdminDashboard } from './pages/AdminDashboard';
 import {
+  CareersPage,
   ContactDirectionsPage,
   FaqPage,
   GalleryPage,
   HIRE_PAGE_CONFIGS,
   HireLandingPage,
   HistoryPage,
+  MemberAccessPage,
   MembershipPage,
   NotFoundPage,
+  PrivacyPage,
+  RequestTablePage,
 } from './pages/HireAndClubPages';
 import { HomePage } from './pages/HomePage';
 import {
@@ -37,6 +41,10 @@ import {
 } from './pages/ProgrammePages';
 import { getRouteMeta } from './seo/metadata';
 import type { DrinkItem, GalleryPhoto, PageOverride, VenueEvent, VenueSettings } from './types/venue';
+
+const LazyAdminDashboard = lazy(() =>
+  import('./pages/AdminDashboard').then((m) => ({ default: m.AdminDashboard })),
+);
 
 export interface AppProps {
   initialPath?: string;
@@ -102,8 +110,11 @@ export default function App({
 
   const navigate = useCallback((to: string) => {
     if (typeof window === 'undefined') return;
-    window.history.pushState({}, '', to);
-    setPathname(to.split('?')[0] || '/');
+    const baseTarget = to.split('?')[0] || '/';
+    const redirectMatch = INITIAL_REDIRECTS.find((r) => r.active && r.fromPath === baseTarget);
+    const resolvedTo = redirectMatch ? redirectMatch.toPath : to;
+    window.history.pushState({}, '', resolvedTo);
+    setPathname(resolvedTo.split('?')[0] || '/');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -118,7 +129,7 @@ export default function App({
     [cleanPath, events, overrides],
   );
 
-  // Sync client-side document title & description on SPA transitions
+  // Sync client-side document title, description, and canonical on SPA transitions
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.title = routeInfo.meta.title;
@@ -132,7 +143,14 @@ export default function App({
   }, [routeInfo.meta.title, routeInfo.meta.description, cleanPath]);
 
   const breadcrumbs = useMemo(() => {
-    if (cleanPath === '/' || routeInfo.isNotFound || cleanPath === '/admin') return undefined;
+    if (
+      cleanPath === '/' ||
+      routeInfo.isNotFound ||
+      cleanPath === '/admin' ||
+      cleanPath === '/member/login'
+    ) {
+      return undefined;
+    }
     const items = [{ label: 'Home', path: '/' }];
     if (routeInfo.meta.parentSlug && routeInfo.meta.parentName) {
       items.push({ label: routeInfo.meta.parentName, path: routeInfo.meta.parentSlug });
@@ -149,7 +167,6 @@ export default function App({
         <HomePage
           events={events}
           drinks={drinks}
-          gallery={gallery}
           settings={settings}
           override={activeOverride}
           onNavigate={navigate}
@@ -161,6 +178,15 @@ export default function App({
         <WhatsOnPage
           events={events}
           drinks={drinks}
+          settings={settings}
+          override={activeOverride}
+          onNavigate={navigate}
+        />
+      );
+    }
+    if (cleanPath === '/request-a-table') {
+      return (
+        <RequestTablePage
           settings={settings}
           override={activeOverride}
           onNavigate={navigate}
@@ -242,22 +268,54 @@ export default function App({
       );
     }
     if (cleanPath === '/membership') {
-      return <MembershipPage settings={settings} override={activeOverride} />;
+      return <MembershipPage settings={settings} override={activeOverride} onNavigate={navigate} />;
+    }
+    if (cleanPath === '/member/login') {
+      return <MemberAccessPage onNavigate={navigate} />;
+    }
+    if (cleanPath === '/careers') {
+      return <CareersPage onNavigate={navigate} />;
+    }
+    if (cleanPath === '/privacy') {
+      return <PrivacyPage onNavigate={navigate} />;
     }
     if (cleanPath === '/history-of-st-moritz') {
       return <HistoryPage override={activeOverride} onNavigate={navigate} />;
     }
     if (cleanPath === '/gallery') {
-      return <GalleryPage gallery={gallery} override={activeOverride} />;
+      return <GalleryPage gallery={gallery} override={activeOverride} onNavigate={navigate} />;
     }
     if (cleanPath === '/contact-and-directions') {
-      return <ContactDirectionsPage settings={settings} override={activeOverride} />;
+      return (
+        <ContactDirectionsPage
+          settings={settings}
+          override={activeOverride}
+          onNavigate={navigate}
+        />
+      );
     }
     if (cleanPath === '/faq') {
       return <FaqPage override={activeOverride} onNavigate={navigate} />;
     }
     if (cleanPath === '/admin') {
-      return <AdminDashboard onPublicDataChanged={refreshPublicData} />;
+      if (typeof window === 'undefined') {
+        return (
+          <div className="max-w-4xl mx-auto px-6 py-24 text-center text-sm text-[#B4AA9B]">
+            Loading management console...
+          </div>
+        );
+      }
+      return (
+        <Suspense
+          fallback={
+            <div className="max-w-4xl mx-auto px-6 py-24 text-center text-sm text-[#B4AA9B]">
+              Loading management console...
+            </div>
+          }
+        >
+          <LazyAdminDashboard onPublicDataChanged={refreshPublicData} />
+        </Suspense>
+      );
     }
     return <NotFoundPage onNavigate={navigate} />;
   };

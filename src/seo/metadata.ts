@@ -1,4 +1,4 @@
-import { DEFAULT_VENUE_SETTINGS, FAQ_ITEMS, INITIAL_EVENTS, VENUE_IMAGES } from '../data/venueData';
+import { DEFAULT_VENUE_SETTINGS, FAQ_ITEMS, INITIAL_EVENTS } from '../data/venueData';
 import type { PageOverride, VenueEvent } from '../types/venue';
 
 export interface RouteMetaConfig {
@@ -9,7 +9,7 @@ export interface RouteMetaConfig {
   breadcrumbName: string;
   parentSlug?: string;
   parentName?: string;
-  ogImage: string;
+  ogImage?: string;
   noindex?: boolean;
 }
 
@@ -18,166 +18,182 @@ export const SITE_BASE_URL = 'https://www.stmoritzsoho.co.uk';
 export const ROUTE_META_MAP: Record<string, RouteMetaConfig> = {
   '/': {
     slug: '/',
-    title: 'St Moritz Soho — London’s Legendary Underground Nightclub & Live Music Venue',
+    title: 'St Moritz Soho — Beneath Wardour Street Since 1960',
     description:
-      'Discover St Moritz Soho at 159 Wardour Street, London W1F 8WL. Established 1960: live music, vinyl DJs, late-night cocktails, membership, and private hire.',
-    h1: 'St Moritz Soho — London’s Legendary Underground Nightclub',
+      'St Moritz Soho beneath Wardour Street in Soho, London W1. Established 1960: live music, cocktails, late nights, membership, table requests, and private hire.',
+    h1: 'St Moritz Soho',
     breadcrumbName: 'Home',
-    ogImage: VENUE_IMAGES.heroBasement,
   },
   '/whats-on': {
     slug: '/whats-on',
-    title: 'What’s On | Live Music & Club Nights at St Moritz Soho',
+    title: 'What’s On | St Moritz Soho, Wardour Street',
     description:
-      'Upcoming live music, vinyl DJ residencies, and late-night club events at St Moritz Soho, 159 Wardour Street, London W1F 8WL. Book tables or join the guest list.',
+      'Confirmed upcoming evenings at St Moritz Soho beneath Wardour Street, London W1. Request a table or enquire about forthcoming live music and club nights.',
     h1: 'What’s On at St Moritz Soho',
     breadcrumbName: 'What’s On',
-    ogImage: VENUE_IMAGES.liveStage,
+  },
+  '/request-a-table': {
+    slug: '/request-a-table',
+    title: 'Request a Table | St Moritz Soho, Wardour Street W1',
+    description:
+      'Submit a table request for drinks, live music, or late-night evenings at St Moritz Soho beneath Wardour Street, London W1.',
+    h1: 'Request a Table at St Moritz Soho',
+    breadcrumbName: 'Request a Table',
   },
   '/live-music': {
     slug: '/live-music',
-    title: 'Live Music Soho | Rhythm, Blues, Soul & Jazz at St Moritz',
+    title: 'Live Music Soho | St Moritz Soho, Wardour Street',
     description:
-      'Experience intimate live music in Soho beneath 159 Wardour Street. Carrying forward six decades of London blues, jazz, punk, and soul heritage.',
-    h1: 'Live Music in Soho Beneath Wardour Street',
+      'Six decades of live music beneath Wardour Street in Soho, London W1. View confirmed live evenings or submit a booking or artist brief.',
+    h1: 'Live Music Beneath Wardour Street',
     breadcrumbName: 'Live Music',
-    ogImage: VENUE_IMAGES.liveStage,
   },
   '/djs-and-club-nights': {
     slug: '/djs-and-club-nights',
-    title: 'DJs & Club Nights | Underground Nightclub in Soho, London',
+    title: 'DJs & Club Nights | St Moritz Soho, London W1',
     description:
-      'From 45s vinyl selectors to Mala Vida Latin and R&B nights—explore St Moritz Soho’s underground club programme at 159 Wardour Street.',
-    h1: 'DJs & Underground Club Nights in Soho',
+      'Late-night club sessions and vinyl-led evenings beneath Wardour Street in Soho. Explore confirmed dates or request a table.',
+    h1: 'DJs & Late-Night Club Culture in Soho',
     breadcrumbName: 'DJs & Club Nights',
-    ogImage: VENUE_IMAGES.djVinyl,
   },
   '/late-night-bar-soho': {
     slug: '/late-night-bar-soho',
-    title: 'Late-Night Bar Soho | Cocktails & Table Service on Wardour Street',
+    title: 'Late-Night Bar Soho | Cocktails & Table Requests — St Moritz Soho',
     description:
-      'A discreet subterranean late-night bar in Soho. Signature cocktails, champagne by the glass, and velvet banquette table service at 159 Wardour Street.',
-    h1: 'Late-Night Bar in the Heart of Soho',
+      'A discreet subterranean bar beneath Wardour Street, Soho W1. Signature cocktails, mocktails, wines, Champagne, and late-night hospitality.',
+    h1: 'Late-Night Bar Beneath Wardour Street',
     breadcrumbName: 'Late-Night Bar Soho',
-    ogImage: VENUE_IMAGES.cocktails,
   },
   '/cocktails-and-drinks-menu': {
     slug: '/cocktails-and-drinks-menu',
-    title: 'Cocktails & Drinks Menu | St Moritz Soho, Wardour Street',
+    title: 'Cocktails & Drinks | St Moritz Soho, London W1',
     description:
-      'Explore St Moritz Soho’s signature cocktails, classic serves, Champagne by the glass and bottle, single malts, and late-night bar snacks with transparent pricing.',
-    h1: 'Cocktails, Champagne & Drinks Menu',
-    breadcrumbName: 'Cocktails & Drinks Menu',
-    ogImage: VENUE_IMAGES.cocktails,
+      'Our bar programme is built around precision, provenance, and pleasure: signature cocktails, mocktails, wines & Champagne, spirits, and digestifs.',
+    h1: 'Cocktails & Drinks Programme',
+    breadcrumbName: 'Cocktails & Drinks',
   },
   '/private-hire': {
     slug: '/private-hire',
-    title: 'Private Hire Soho | Exclusive Nightclub & Party Venue Hire',
+    title: 'Hire the Venue | Private Events at St Moritz Soho, London W1',
     description:
-      'Hire London’s legendary Soho basement venue for private celebrations, wrap parties, product launches, and corporate events at 159 Wardour Street.',
-    h1: 'Private Hire at St Moritz Soho',
-    breadcrumbName: 'Private Hire',
-    ogImage: VENUE_IMAGES.privateLounge,
+      'Enquire about hiring St Moritz Soho beneath Wardour Street for private celebrations, product launches, corporate evenings, and intimate gatherings.',
+    h1: 'Hire the Venue at St Moritz Soho',
+    breadcrumbName: 'Hire the Venue',
   },
   '/birthday-parties': {
     slug: '/birthday-parties',
-    title: 'Birthday Party Venues Soho | Velvet Booths & Private Hire',
+    title: 'Birthday Parties | Private Celebrations at St Moritz Soho',
     description:
-      'Celebrate milestone birthdays in Soho with private velvet banquettes, bottle service, or full basement buyouts at St Moritz, 159 Wardour Street.',
-    h1: 'Birthday Parties at St Moritz Soho',
+      'Host a birthday celebration beneath Wardour Street in Soho, London W1. Submit a private hire or group table request.',
+    h1: 'Birthday Celebrations at St Moritz Soho',
     breadcrumbName: 'Birthday Parties',
     parentSlug: '/private-hire',
-    parentName: 'Private Hire',
-    ogImage: VENUE_IMAGES.privateLounge,
+    parentName: 'Hire the Venue',
   },
   '/corporate-events': {
     slug: '/corporate-events',
-    title: 'Corporate Event Venues Soho | Film Wraps & Brand Launches',
+    title: 'Corporate Events & Receptions | St Moritz Soho, London W1',
     description:
-      'Host film wrap drinks, agency socials, and private showcases in an authentic Soho music institution steps from Wardour Street post-production houses.',
-    h1: 'Corporate Events & Brand Receptions in Soho',
+      'Private hospitality beneath Wardour Street for company gatherings, wrap evenings, and bespoke receptions in Soho.',
+    h1: 'Corporate Events at St Moritz Soho',
     breadcrumbName: 'Corporate Events',
     parentSlug: '/private-hire',
-    parentName: 'Private Hire',
-    ogImage: VENUE_IMAGES.heroBasement,
+    parentName: 'Hire the Venue',
   },
   '/christmas-parties': {
     slug: '/christmas-parties',
-    title: 'Christmas Party Venues Soho | Festive Private Hire & Group Tables',
+    title: 'Christmas Parties | Festive Hire at St Moritz Soho',
     description:
-      'Book your Christmas party in Soho. Live bands, vinyl DJs, champagne packages, and exclusive late-night hire at 159 Wardour Street.',
-    h1: 'Christmas Parties in Soho',
+      'Enquire about festive group hospitality and exclusive hire dates at St Moritz Soho beneath Wardour Street, London W1.',
+    h1: 'Christmas Parties at St Moritz Soho',
     breadcrumbName: 'Christmas Parties',
     parentSlug: '/private-hire',
-    parentName: 'Private Hire',
-    ogImage: VENUE_IMAGES.privateLounge,
+    parentName: 'Hire the Venue',
   },
   '/post-theatre-drinks': {
     slug: '/post-theatre-drinks',
-    title: 'Post-Theatre Drinks Soho | Late-Night Cocktails Near Shaftesbury Ave',
+    title: 'Post-Theatre Drinks Soho | St Moritz Soho, Wardour Street',
     description:
-      'Minutes from Shaftesbury Avenue and West End theatres—descend to 159 Wardour Street for classic cocktails, velvet booths, and live music after the curtain falls.',
+      'A calm late-night refuge in Soho W1 for cocktails, Champagne, and conversation after the curtain falls.',
     h1: 'Post-Theatre Drinks in Soho',
     breadcrumbName: 'Post-Theatre Drinks',
     parentSlug: '/late-night-bar-soho',
     parentName: 'Late-Night Bar Soho',
-    ogImage: VENUE_IMAGES.cocktails,
   },
   '/venue-hire-for-promoters': {
     slug: '/venue-hire-for-promoters',
-    title: 'Venue Hire for Promoters Soho | Basement Stage & Twin Turntables',
+    title: 'Venue Hire for Promoters & Curators | St Moritz Soho',
     description:
-      'Independent club nights and live showcases at 159 Wardour Street. Submit a promoter brief with stage, DJ booth, and production specifications.',
+      'Independent club nights and live music proposals at St Moritz Soho beneath Wardour Street. Submit your programming brief to our team.',
     h1: 'Venue Hire for Promoters & Curators',
-    breadcrumbName: 'Venue Hire for Promoters',
+    breadcrumbName: 'Promoters & Curators',
     parentSlug: '/private-hire',
-    parentName: 'Private Hire',
-    ogImage: VENUE_IMAGES.djVinyl,
+    parentName: 'Hire the Venue',
   },
   '/membership': {
     slug: '/membership',
-    title: 'Membership | Priority Reservations & Early Event Access at St Moritz Soho',
+    title: 'Early-Access Membership | St Moritz Soho, London W1',
     description:
-      'St Moritz Soho is open to everyone. Apply for Early-Access Membership for priority table reservations and first invitations to curated Soho nights.',
-    h1: 'Early-Access Membership at St Moritz Soho',
+      'St Moritz Soho is open to everyone. Apply for Early-Access Membership for priority table requests and personal event invitations.',
+    h1: 'Early-Access Membership',
     breadcrumbName: 'Membership',
-    ogImage: VENUE_IMAGES.wardourEntrance,
   },
   '/history-of-st-moritz': {
     slug: '/history-of-st-moritz',
-    title: 'History of St Moritz Soho (Est. 1960) | Historic London Music Venue',
+    title: 'Heritage Since 1960 | History of St Moritz Soho',
     description:
-      'From Armin “Sweety” Lötscher’s 1960 alpine sanctuary to Gaz’s Rockin’ Blues, Blow Up, and rock-and-roll folklore at 159 Wardour Street.',
-    h1: 'History of St Moritz Soho — Since 1960',
-    breadcrumbName: 'History of St Moritz',
-    ogImage: VENUE_IMAGES.wardourEntrance,
+      'Established 1960 beneath Wardour Street in Soho, London W1—more than sixty years of discreet late-night culture and live music heritage.',
+    h1: 'Beneath Wardour Street Since 1960',
+    breadcrumbName: 'Heritage',
   },
   '/gallery': {
     slug: '/gallery',
-    title: 'Gallery | Inside St Moritz Soho, 159 Wardour Street',
+    title: 'Inside the Room | St Moritz Soho Gallery',
     description:
-      'Atmospheric photography of the subterranean main room, live basement stage, vinyl DJ booth, and cocktail bar at St Moritz Soho.',
-    h1: 'Inside St Moritz Soho — Venue Gallery',
+      'Visual archive and room photography from St Moritz Soho beneath Wardour Street, London W1.',
+    h1: 'Inside St Moritz Soho',
     breadcrumbName: 'Gallery',
-    ogImage: VENUE_IMAGES.heroBasement,
   },
   '/contact-and-directions': {
     slug: '/contact-and-directions',
-    title: 'Contact, Directions & Reservations | St Moritz Soho, 159 Wardour Street',
+    title: 'Contact & Enquiries | St Moritz Soho, Wardour Street W1',
     description:
-      'Book a table, send a private-hire enquiry, call +44 20 7734 3324, or get Google Maps directions to St Moritz Soho, 159 Wardour Street, London W1F 8WL.',
-    h1: 'Contact, Directions & Reservations',
-    breadcrumbName: 'Contact & Directions',
-    ogImage: VENUE_IMAGES.wardourEntrance,
+      'Send a table request, private hire brief, or general enquiry to the St Moritz Soho team in Soho, London W1.',
+    h1: 'Contact & Enquiries',
+    breadcrumbName: 'Contact & Enquiries',
   },
   '/faq': {
     slug: '/faq',
-    title: 'Frequently Asked Questions | Admission, Dress Code & Location — St Moritz Soho',
+    title: 'Frequently Asked Questions | St Moritz Soho',
     description:
-      'Answers on public admission, membership, dress code, Meyhane separation, opening hours, Underground stations, and private hire at St Moritz Soho.',
+      'Answers on public admission, Early-Access Membership, dress code, request-only bookings, and private hire at St Moritz Soho.',
     h1: 'Frequently Asked Questions',
     breadcrumbName: 'FAQ',
-    ogImage: VENUE_IMAGES.wardourEntrance,
+  },
+  '/careers': {
+    slug: '/careers',
+    title: 'Careers | Hospitality Enquiries — St Moritz Soho',
+    description:
+      'Register your interest in hospitality roles with the team at St Moritz Soho in Soho, London W1.',
+    h1: 'Careers at St Moritz Soho',
+    breadcrumbName: 'Careers',
+  },
+  '/privacy': {
+    slug: '/privacy',
+    title: 'Privacy & Cookie Notice | St Moritz Soho',
+    description:
+      'How St Moritz Soho handles table requests, private hire enquiries, membership applications, and optional PECR analytics consent.',
+    h1: 'Privacy & Cookie Notice',
+    breadcrumbName: 'Privacy Notice',
+  },
+  '/member/login': {
+    slug: '/member/login',
+    title: 'Member Access Information | St Moritz Soho',
+    description:
+      'Member enquiry and Early-Access Membership information for St Moritz Soho.',
+    h1: 'Member Access',
+    breadcrumbName: 'Member Access',
+    noindex: true,
   },
   '/admin': {
     slug: '/admin',
@@ -185,7 +201,6 @@ export const ROUTE_META_MAP: Record<string, RouteMetaConfig> = {
     description: 'Internal venue management console for St Moritz Soho.',
     h1: 'St Moritz Soho Management Console',
     breadcrumbName: 'Admin',
-    ogImage: VENUE_IMAGES.heroBasement,
     noindex: true,
   },
 };
@@ -209,11 +224,11 @@ export function getRouteMeta(
   jsonLd: Record<string, unknown>[];
 } {
   const cleanPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+  const todayIso = new Date().toISOString().slice(0, 10);
 
-  // Check individual event page /events/:slug
   if (cleanPath.startsWith('/events/')) {
     const slug = cleanPath.replace('/events/', '');
-    const matchedEvent = events.find((e) => e.slug === slug && e.published);
+    const matchedEvent = events.find((e) => e.slug === slug && e.published && e.date >= todayIso);
     if (matchedEvent) {
       const meta: RouteMetaConfig = {
         slug: cleanPath,
@@ -223,17 +238,17 @@ export function getRouteMeta(
         breadcrumbName: matchedEvent.title,
         parentSlug: '/whats-on',
         parentName: 'What’s On',
-        ogImage: matchedEvent.imageUrl || VENUE_IMAGES.liveStage,
+        ogImage: matchedEvent.imageUrl || undefined,
       };
       const jsonLd = buildJsonLd(cleanPath, baseUrl, meta, matchedEvent);
       return { meta, isNotFound: false, matchedEvent, jsonLd };
     }
-    return buildNotFoundResult(cleanPath, baseUrl);
+    return buildNotFoundResult(cleanPath);
   }
 
   const baseMeta = ROUTE_META_MAP[cleanPath];
   if (!baseMeta) {
-    return buildNotFoundResult(cleanPath, baseUrl);
+    return buildNotFoundResult(cleanPath);
   }
 
   const override = overrides[cleanPath];
@@ -250,14 +265,13 @@ export function getRouteMeta(
   return { meta: mergedMeta, isNotFound: false, jsonLd };
 }
 
-function buildNotFoundResult(cleanPath: string, baseUrl: string) {
+function buildNotFoundResult(cleanPath: string) {
   const meta: RouteMetaConfig = {
     slug: cleanPath,
     title: 'Page Not Found (404) | St Moritz Soho',
-    description: 'The page you requested could not be found at St Moritz Soho, 159 Wardour Street.',
-    h1: '404 — Room Not Found',
+    description: 'The requested page could not be found on St Moritz Soho.',
+    h1: '404 — Page Not Found',
     breadcrumbName: '404',
-    ogImage: VENUE_IMAGES.wardourEntrance,
     noindex: true,
   };
   return { meta, isNotFound: true, jsonLd: [] };
@@ -270,36 +284,25 @@ function buildJsonLd(
   matchedEvent?: VenueEvent,
 ): Record<string, unknown>[] {
   const schemas: Record<string, unknown>[] = [];
-
   const canonicalUrl = `${baseUrl}${cleanPath === '/' ? '' : cleanPath}`;
 
-  // Organization + NightClub / LocalBusiness (only verified facts—never fabricate aggregateRating or unverified hours)
   if (cleanPath === '/' || cleanPath === '/contact-and-directions' || cleanPath === '/history-of-st-moritz') {
     schemas.push({
       '@context': 'https://schema.org',
-      '@type': ['NightClub', 'LocalBusiness', 'MusicVenue'],
+      '@type': ['NightClub', 'MusicVenue'],
       '@id': `${baseUrl}/#venue`,
       name: DEFAULT_VENUE_SETTINGS.venueName,
       url: baseUrl,
-      telephone: DEFAULT_VENUE_SETTINGS.telephone,
-      image: `${baseUrl}${VENUE_IMAGES.heroBasement}`,
       foundingDate: '1960',
       address: {
         '@type': 'PostalAddress',
-        streetAddress: '159 Wardour Street',
+        streetAddress: 'Wardour Street',
         addressLocality: 'Soho, London',
-        addressRegion: 'Greater London',
-        postalCode: 'W1F 8WL',
+        postalCode: 'W1',
         addressCountry: 'GB',
       },
-      geo: {
-        '@type': 'GeoCoordinates',
-        latitude: 51.5146,
-        longitude: -0.1338,
-      },
-      sameAs: ['https://www.instagram.com/stmoritzsoho/'],
       description:
-        'Historic London underground nightclub, live music venue, and late-night cocktail bar beneath 159 Wardour Street in Soho, established in 1960.',
+        'St Moritz Soho beneath Wardour Street, London W1. Established 1960: live music, cocktails, and late nights.',
     });
 
     schemas.push({
@@ -309,7 +312,6 @@ function buildJsonLd(
       name: 'St Moritz Soho',
       url: baseUrl,
       foundingDate: '1960',
-      sameAs: ['https://www.instagram.com/stmoritzsoho/'],
     });
   }
 
@@ -324,7 +326,6 @@ function buildJsonLd(
     });
   }
 
-  // BreadcrumbList
   const breadcrumbItems: Array<Record<string, unknown>> = [
     {
       '@type': 'ListItem',
@@ -362,13 +363,12 @@ function buildJsonLd(
     itemListElement: breadcrumbItems,
   });
 
-  // Event / MusicEvent JSON-LD for individual event pages
   if (matchedEvent) {
     schemas.push({
       '@context': 'https://schema.org',
       '@type': matchedEvent.category === 'live-music' ? 'MusicEvent' : 'Event',
       name: matchedEvent.title,
-      startDate: `${matchedEvent.date}T${matchedEvent.startTime}:00+00:00`,
+      startDate: `${matchedEvent.date}T${matchedEvent.startTime}:00`,
       eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
       eventStatus: 'https://schema.org/EventScheduled',
       location: {
@@ -376,13 +376,13 @@ function buildJsonLd(
         name: 'St Moritz Soho',
         address: {
           '@type': 'PostalAddress',
-          streetAddress: '159 Wardour Street',
+          streetAddress: 'Wardour Street',
           addressLocality: 'Soho, London',
-          postalCode: 'W1F 8WL',
+          postalCode: 'W1',
           addressCountry: 'GB',
         },
       },
-      image: [`${baseUrl}${matchedEvent.imageUrl}`],
+      ...(matchedEvent.imageUrl ? { image: [`${baseUrl}${matchedEvent.imageUrl}`] } : {}),
       description: matchedEvent.description,
       performer: {
         '@type': 'MusicGroup',
@@ -396,7 +396,6 @@ function buildJsonLd(
     });
   }
 
-  // FAQPage JSON-LD
   if (cleanPath === '/faq') {
     schemas.push({
       '@context': 'https://schema.org',
@@ -421,10 +420,13 @@ export function renderHeadTagsHtml(
   events: VenueEvent[] = INITIAL_EVENTS,
   overrides: Record<string, PageOverride> = {},
 ): string {
-  const { meta, isNotFound } = getRouteMeta(pathname, baseUrl, events, overrides);
-  const { jsonLd } = getRouteMeta(pathname, baseUrl, events, overrides);
+  const { meta, isNotFound, jsonLd } = getRouteMeta(pathname, baseUrl, events, overrides);
   const canonicalUrl = `${baseUrl}${pathname === '/' ? '' : pathname.replace(/\/+$/, '')}`;
-  const ogImageUrl = meta.ogImage.startsWith('http') ? meta.ogImage : `${baseUrl}${meta.ogImage}`;
+  const ogImageUrl = meta.ogImage
+    ? meta.ogImage.startsWith('http')
+      ? meta.ogImage
+      : `${baseUrl}${meta.ogImage}`
+    : '';
 
   const esc = (str: string) =>
     str
@@ -445,11 +447,11 @@ export function renderHeadTagsHtml(
     `<meta property="og:title" content="${esc(meta.title)}" />`,
     `<meta property="og:description" content="${esc(meta.description)}" />`,
     `<meta property="og:url" content="${esc(canonicalUrl)}" />`,
-    `<meta property="og:image" content="${esc(ogImageUrl)}" />`,
-    `<meta name="twitter:card" content="summary_large_image" />`,
+    ogImageUrl ? `<meta property="og:image" content="${esc(ogImageUrl)}" />` : '',
+    `<meta name="twitter:card" content="${ogImageUrl ? 'summary_large_image' : 'summary'}" />`,
     `<meta name="twitter:title" content="${esc(meta.title)}" />`,
     `<meta name="twitter:description" content="${esc(meta.description)}" />`,
-    `<meta name="twitter:image" content="${esc(ogImageUrl)}" />`,
+    ogImageUrl ? `<meta name="twitter:image" content="${esc(ogImageUrl)}" />` : '',
   ];
 
   for (const schema of jsonLd) {

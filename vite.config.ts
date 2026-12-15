@@ -1,17 +1,15 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import fs from 'fs';
-import path from 'path';
-import {defineConfig} from 'vite';
+import fs from 'node:fs';
+import path from 'node:path';
+import { defineConfig } from 'vite';
 
 export default defineConfig(() => {
+  const rootDir = import.meta.dirname;
   return {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -19,15 +17,21 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const clientDistDir = path.resolve(__dirname, 'dist/client');
-          const rootDistDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const clientDistDir = path.resolve(rootDir, 'dist/client');
+          const rootDistDir = path.resolve(rootDir, 'dist');
+          const srcAssets = path.resolve(rootDir, 'src/assets');
           if (fs.existsSync(srcAssets)) {
             if (fs.existsSync(clientDistDir)) {
-              fs.cpSync(srcAssets, path.join(clientDistDir, 'src/assets'), {recursive: true, force: true});
+              fs.cpSync(srcAssets, path.join(clientDistDir, 'src/assets'), {
+                recursive: true,
+                force: true,
+              });
             }
             if (fs.existsSync(rootDistDir)) {
-              fs.cpSync(srcAssets, path.join(rootDistDir, 'src/assets'), {recursive: true, force: true});
+              fs.cpSync(srcAssets, path.join(rootDistDir, 'src/assets'), {
+                recursive: true,
+                force: true,
+              });
             }
           }
         },
@@ -35,14 +39,15 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(rootDir, '.'),
       },
+    },
+    build: {
+      chunkSizeWarningLimit: 800,
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
   };

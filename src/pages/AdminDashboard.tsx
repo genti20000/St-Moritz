@@ -15,7 +15,6 @@ import {
   Shield,
   Trash2,
 } from 'lucide-react';
-import { VENUE_IMAGES } from '../data/venueData';
 import { auth, logOut, signInWithGoogle } from '../lib/firebase';
 import {
   deleteDrinkAdmin,
@@ -36,7 +35,7 @@ import {
   savePageOverrideAdmin,
   saveRedirectAdmin,
   saveVenueSettingsAdmin,
-  seedInitialCatalogueAdmin,
+  syncBaselineSettingsAndRedirectsAdmin,
   updateEnquiryStatusAdmin,
 } from '../lib/venueService';
 import { ROUTE_META_MAP } from '../seo/metadata';
@@ -109,17 +108,17 @@ export const AdminDashboard: React.FC<{ onPublicDataChanged: () => void }> = ({
     description: '',
     availability: 'Available',
     ticketUrl: '',
-    imageUrl: VENUE_IMAGES.liveStage,
-    priceNote: 'Table reservations & guest-list enquiries open',
+    imageUrl: '',
+    priceNote: '',
     featured: false,
-    published: true,
+    published: false,
   });
 
   const [drinkForm, setDrinkForm] = useState<Omit<DrinkItem, 'id'>>({
     name: '',
     category: 'Signature Cocktails',
     ingredients: '',
-    price: '£18',
+    price: '',
     sortOrder: 10,
     available: true,
   });
@@ -128,10 +127,10 @@ export const AdminDashboard: React.FC<{ onPublicDataChanged: () => void }> = ({
     title: '',
     caption: '',
     altText: '',
-    imageUrl: VENUE_IMAGES.heroBasement,
+    imageUrl: '',
     category: 'The Room',
     sortOrder: 1,
-    published: true,
+    published: false,
   });
 
   const [redirectForm, setRedirectForm] = useState<Omit<RedirectRule, 'id'>>({
@@ -288,19 +287,19 @@ export const AdminDashboard: React.FC<{ onPublicDataChanged: () => void }> = ({
             onClick={async () => {
               setLoading(true);
               try {
-                await seedInitialCatalogueAdmin();
+                await syncBaselineSettingsAndRedirectsAdmin();
                 await loadAdminData();
                 onPublicDataChanged();
-                flashNotice('Synced baseline events, drinks, gallery, hours, and redirects to Firestore.');
+                flashNotice('Synced venue defaults and permanent redirect rules to Firestore.');
               } catch (e) {
-                setError(e instanceof Error ? e.message : 'Seed failed.');
+                setError(e instanceof Error ? e.message : 'Sync failed.');
               } finally {
                 setLoading(false);
               }
             }}
             className="border border-[#C8A252]/50 hover:border-[#C8A252] text-[#F2ECE1] px-4 py-2 text-xs font-medium cursor-pointer"
           >
-            Sync Baseline Catalogue to Database
+            Sync Settings &amp; Redirects
           </button>
           <button
             type="button"
@@ -393,24 +392,21 @@ export const AdminDashboard: React.FC<{ onPublicDataChanged: () => void }> = ({
 
           <div className="bg-[#121113] border border-[#C8A252]/30 p-6 space-y-4">
             <h2 className="font-display text-2xl text-[#F2ECE1]">
-              Flagged for Management Confirmation
+              Private Draft Programme Ideas (Internal Only — Not Public)
             </h2>
-            <ul className="space-y-2 text-xs text-[#B4AA9B] list-disc pl-5">
-              <li>
-                <strong className="text-[#F2ECE1]">Opening Hours:</strong> Regular day-by-day late-night
-                licensing closing times are set to “Curated Relaunch Programme” to avoid fabricating
-                unverified hours. Update in the <em>Hours &amp; Contact</em> tab once confirmed.
-              </li>
-              <li>
-                <strong className="text-[#F2ECE1]">WhatsApp Number:</strong> No official WhatsApp number
-                was verified on stmoritzsoho.co.uk. Add a verified WhatsApp Business number in{' '}
-                <em>Hours &amp; Contact</em> to activate click-to-WhatsApp buttons.
-              </li>
-              <li>
-                <strong className="text-[#F2ECE1]">Google Business Profile &amp; stmoritzclub.co.uk:</strong>{' '}
-                Configure 301 domain-level redirect from <code>stmoritzclub.co.uk</code> to{' '}
-                <code>https://www.stmoritzsoho.co.uk</code> and link your Google Place ID for live review embeds.
-              </li>
+            <p className="text-xs text-[#B4AA9B] leading-relaxed">
+              These internal draft concepts are withheld from public pages, SSR metadata, schema,
+              and sitemaps until management confirms dates and publishes real events in the Events
+              tab:
+            </p>
+            <ul className="space-y-1.5 text-xs text-[#B4AA9B] list-disc pl-5">
+              <li><strong className="text-[#F2ECE1]">Mon:</strong> Soho Industry &amp; Film-Wrap Cocktails</li>
+              <li><strong className="text-[#F2ECE1]">Tue:</strong> Post-Theatre Drinks &amp; Acoustic Lounge</li>
+              <li><strong className="text-[#F2ECE1]">Wed:</strong> Midweek Late Jazz Quartet</li>
+              <li><strong className="text-[#F2ECE1]">Thu:</strong> Rhythm, Blues, Ska &amp; 45s</li>
+              <li><strong className="text-[#F2ECE1]">Fri:</strong> Live Showcase &amp; Late Residency</li>
+              <li><strong className="text-[#F2ECE1]">Sat:</strong> Saturday Underground &amp; Booth Service</li>
+              <li><strong className="text-[#F2ECE1]">Sun:</strong> Sunday Late-Night Cocktail Bar Concept</li>
             </ul>
           </div>
         </div>
@@ -436,10 +432,10 @@ export const AdminDashboard: React.FC<{ onPublicDataChanged: () => void }> = ({
                   description: '',
                   availability: 'Available',
                   ticketUrl: '',
-                  imageUrl: VENUE_IMAGES.liveStage,
+                  imageUrl: '',
                   priceNote: '',
                   featured: false,
-                  published: true,
+                  published: false,
                 });
                 await loadAdminData();
                 onPublicDataChanged();
@@ -543,17 +539,14 @@ export const AdminDashboard: React.FC<{ onPublicDataChanged: () => void }> = ({
               onChange={(e) => setEvForm((f) => ({ ...f, description: e.target.value }))}
               className="w-full bg-[#09090A] border border-[#F2ECE1]/15 px-3 py-2 text-sm text-[#F2ECE1]"
             />
-            <select
+            <input
+              type="text"
+              required
+              placeholder="Verified Event Image URL (https://... or /...) *"
               value={evForm.imageUrl}
               onChange={(e) => setEvForm((f) => ({ ...f, imageUrl: e.target.value }))}
-              className="w-full bg-[#09090A] border border-[#F2ECE1]/15 px-3 py-2 text-xs text-[#F2ECE1]"
-            >
-              <option value={VENUE_IMAGES.liveStage}>Venue Image: Live Stage</option>
-              <option value={VENUE_IMAGES.djVinyl}>Venue Image: Vinyl DJ Booth</option>
-              <option value={VENUE_IMAGES.heroBasement}>Venue Image: Basement Main Room</option>
-              <option value={VENUE_IMAGES.cocktails}>Venue Image: Cocktails Bar</option>
-              <option value={VENUE_IMAGES.privateLounge}>Venue Image: Private Booth Lounge</option>
-            </select>
+              className="w-full bg-[#09090A] border border-[#F2ECE1]/15 px-3 py-2 text-xs font-mono text-[#F2ECE1]"
+            />
             <input
               type="text"
               placeholder="Admission / Price Note"
@@ -829,10 +822,10 @@ export const AdminDashboard: React.FC<{ onPublicDataChanged: () => void }> = ({
                 title: '',
                 caption: '',
                 altText: '',
-                imageUrl: VENUE_IMAGES.heroBasement,
+                imageUrl: '',
                 category: 'The Room',
                 sortOrder: 1,
-                published: true,
+                published: false,
               });
               await loadAdminData();
               onPublicDataChanged();

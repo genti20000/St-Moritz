@@ -1,12 +1,8 @@
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   DEFAULT_VENUE_SETTINGS,
-  INITIAL_DRINKS,
-  INITIAL_EVENTS,
-  INITIAL_GALLERY,
   INITIAL_REDIRECTS,
 } from './src/data/venueData.ts';
 import {
@@ -24,7 +20,7 @@ import type {
   VenueSettings,
 } from './src/types/venue.ts';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = import.meta.dirname;
 const isProd = process.env.NODE_ENV === 'production';
 
 interface FirebaseAppletCfg {
@@ -47,7 +43,7 @@ let cache: CachedFirestorePublicData | null = null;
 
 function readFirebaseConfig(): FirebaseAppletCfg | null {
   try {
-    const cfgPath = path.resolve(__dirname, 'firebase-applet-config.json');
+    const cfgPath = path.resolve(rootDir, 'firebase-applet-config.json');
     if (!fs.existsSync(cfgPath)) return null;
     return JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as FirebaseAppletCfg;
   } catch {
@@ -88,22 +84,63 @@ function decodeFirestoreDoc(docObj: { name?: string; fields?: Record<string, Rec
   return data;
 }
 
-async function fetchCollectionRest(
+async function runPublicBooleanQuery(
   cfg: FirebaseAppletCfg,
-  collectionName: string,
+  collectionId: string,
+  fieldPath: string,
 ): Promise<Array<Record<string, unknown>>> {
-  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/${encodeURIComponent(cfg.firestoreDatabaseId)}/documents/${encodeURIComponent(collectionName)}?pageSize=100&key=${encodeURIComponent(cfg.apiKey)}`;
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/${encodeURIComponent(cfg.firestoreDatabaseId)}/documents:runQuery?key=${encodeURIComponent(cfg.apiKey)}`;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 1800);
   try {
-    const res = await fetch(url, { signal: controller.signal });
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath },
+              op: 'EQUAL',
+              value: { booleanValue: true },
+            },
+          },
+          limit: 60,
+        },
+      }),
+      signal: controller.signal,
+    });
     if (!res.ok) return [];
-    const json = (await res.json()) as {
-      documents?: Array<{ name?: string; fields?: Record<string, Record<string, unknown>> }>;
-    };
-    return (json.documents || []).map(decodeFirestoreDoc);
+    const rows = (await res.json()) as Array<{
+      document?: { name?: string; fields?: Record<string, Record<string, unknown>> };
+    }>;
+    return rows.filter((r) => r.document).map((r) => decodeFirestoreDoc(r.document!));
   } catch {
     return [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function fetchPublicDoc(
+  cfg: FirebaseAppletCfg,
+  collectionId: string,
+  docId: string,
+): Promise<Record<string, unknown> | null> {
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/${encodeURIComponent(cfg.firestoreDatabaseId)}/documents/${encodeURIComponent(collectionId)}/${encodeURIComponent(docId)}?key=${encodeURIComponent(cfg.apiKey)}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 1500);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    const docObj = (await res.json()) as {
+      name?: string;
+      fields?: Record<string, Record<string, unknown>>;
+    };
+    return docObj.fields ? decodeFirestoreDoc(docObj) : null;
+  } catch {
+    return null;
   } finally {
     clearTimeout(timeout);
   }
@@ -119,31 +156,39 @@ async function getServerVenueData(): Promise<CachedFirestorePublicData> {
   if (!cfg || !cfg.projectId || cfg.projectId === 'remixed-project-id') {
     return {
       fetchedAt: now,
-      events: INITIAL_EVENTS,
-      drinks: INITIAL_DRINKS,
-      gallery: INITIAL_GALLERY,
+      events: [],
+      drinks: [],
+      gallery: [],
       settings: DEFAULT_VENUE_SETTINGS,
       overrides: {},
       redirects: INITIAL_REDIRECTS,
     };
   }
 
-  // Only fetch public non-PII collections for SSR & sitemap/redirects
-  const [rawEvents, rawOverrides, rawRedirects] = await Promise.all([
-    fetchCollectionRest(cfg, 'events'),
-    fetchCollectionRest(cfg, 'pageOverrides'),
-    fetchCollectionRest(cfg, 'redirects'),
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [rawEvents, rawDrinks, rawGallery, rawSettings, rawRedirects] = await Promise.all([
+    runPublicBooleanQuery(cfg, 'events', 'published'),
+    runPublicBooleanQuery(cfg, 'drinks', 'available'),
+    runPublicBooleanQuery(cfg, 'gallery', 'published'),
+    fetchPublicDoc(cfg, 'venueSettings', 'public'),
+    runPublicBooleanQuery(cfg, 'redirects', 'active'),
   ]);
 
-  const events: VenueEvent[] =
-    rawEvents.length > 0
-      ? (rawEvents as unknown as VenueEvent[]).filter((e) => e.published)
-      : INITIAL_EVENTS;
+  const events: VenueEvent[] = (rawEvents as unknown as VenueEvent[])
+    .filter((e) => e.published && typeof e.date === 'string' && e.date >= todayIso)
+    .sort((a, b) => a.date.localeCompare(b.date));
 
-  const overrides: Record<string, PageOverride> = {};
-  for (const row of rawOverrides as unknown as PageOverride[]) {
-    if (row.slug) overrides[row.slug] = row;
-  }
+  const drinks: DrinkItem[] = (rawDrinks as unknown as DrinkItem[])
+    .filter((d) => d.available)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const gallery: GalleryPhoto[] = (rawGallery as unknown as GalleryPhoto[])
+    .filter((g) => g.published)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const settings: VenueSettings = rawSettings
+    ? (rawSettings as unknown as VenueSettings)
+    : DEFAULT_VENUE_SETTINGS;
 
   const redirects: RedirectRule[] =
     rawRedirects.length > 0
@@ -153,10 +198,10 @@ async function getServerVenueData(): Promise<CachedFirestorePublicData> {
   cache = {
     fetchedAt: now,
     events,
-    drinks: INITIAL_DRINKS,
-    gallery: INITIAL_GALLERY,
-    settings: DEFAULT_VENUE_SETTINGS,
-    overrides,
+    drinks,
+    gallery,
+    settings,
+    overrides: {},
     redirects,
   };
   return cache;
@@ -182,11 +227,10 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(path.resolve(__dirname, 'dist/client'), { index: false }));
-    app.use('/src/assets', express.static(path.resolve(__dirname, 'dist/client/src/assets')));
+    app.use(express.static(path.resolve(rootDir, 'dist/client'), { index: false }));
+    app.use('/src/assets', express.static(path.resolve(rootDir, 'dist/client/src/assets')));
   }
 
-  // Dynamic robots.txt with clean newlines and noindex protection
   app.get('/robots.txt', (req, res) => {
     const baseUrl = getBaseUrl(req);
     res.type('text/plain').send(
@@ -194,6 +238,7 @@ async function startServer() {
         'User-agent: *',
         'Allow: /',
         'Disallow: /admin',
+        'Disallow: /member/login',
         'Disallow: /api/',
         '',
         `Sitemap: ${baseUrl}/sitemap.xml`,
@@ -202,7 +247,6 @@ async function startServer() {
     );
   });
 
-  // Dynamic XML Sitemap synced with published Firestore events
   app.get('/sitemap.xml', async (req, res) => {
     const baseUrl = getBaseUrl(req);
     const data = await getServerVenueData();
@@ -218,7 +262,7 @@ async function startServer() {
       }));
 
     const eventUrls = data.events
-      .filter((e) => e.published)
+      .filter((e) => e.published && e.date >= today)
       .map((e) => ({
         loc: `${baseUrl}/events/${e.slug}`,
         lastmod: today,
@@ -241,7 +285,6 @@ async function startServer() {
     res.type('application/xml').send(xml);
   });
 
-  // Catch-all SSR handler with 301 redirects, per-route SEO head injection, and true HTTP 404
   app.use('*', async (req, res, next) => {
     const url = req.originalUrl;
     const cleanPath = url.split('?')[0] || '/';
@@ -250,7 +293,6 @@ async function startServer() {
     try {
       const data = await getServerVenueData();
 
-      // Check permanent / temporary redirects
       const redirect = data.redirects.find(
         (r) => r.active && r.fromPath === normalizedPath,
       );
@@ -263,13 +305,13 @@ async function startServer() {
       let renderFn: (url: string, initialData: Record<string, unknown>) => string;
 
       if (!isProd && vite) {
-        template = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf8');
+        template = fs.readFileSync(path.resolve(rootDir, 'index.html'), 'utf8');
         template = await vite.transformIndexHtml(url, template);
         const mod = await vite.ssrLoadModule('/src/entry-server.tsx');
         renderFn = mod.render;
       } else {
-        template = fs.readFileSync(path.resolve(__dirname, 'dist/client/index.html'), 'utf8');
-        const mod = await import(path.resolve(__dirname, 'dist/server/entry-server.js'));
+        template = fs.readFileSync(path.resolve(rootDir, 'dist/client/index.html'), 'utf8');
+        const mod = await import(path.resolve(rootDir, 'dist/server/entry-server.js'));
         renderFn = mod.render;
       }
 

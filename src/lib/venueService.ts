@@ -16,9 +16,6 @@ import { db } from './firebase';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
 import {
   DEFAULT_VENUE_SETTINGS,
-  INITIAL_DRINKS,
-  INITIAL_EVENTS,
-  INITIAL_GALLERY,
   INITIAL_REDIRECTS,
 } from '../data/venueData';
 import type {
@@ -37,47 +34,54 @@ function makeSafeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// --- Public Reads (bounded, fallback to verified baseline data when collection is empty) ---
+function getTodayIsoDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+// --- Public Reads (strictly return only published/confirmed future items; never fall back to demo fixtures) ---
 
 export async function fetchPublicEvents(): Promise<VenueEvent[]> {
-  if (!db) return INITIAL_EVENTS;
+  if (!db) return [];
   try {
     const q = query(collection(db, 'events'), where('published', '==', true), limit(50));
     const snap = await getDocs(q);
-    if (snap.empty) return INITIAL_EVENTS;
-    const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<VenueEvent, 'id'>) }));
+    if (snap.empty) return [];
+    const today = getTodayIsoDate();
+    const rows = snap.docs
+      .map((d) => ({ id: d.id, ...(d.data() as Omit<VenueEvent, 'id'>) }))
+      .filter((ev) => ev.published && ev.date >= today);
     return rows.sort((a, b) => a.date.localeCompare(b.date));
   } catch (err) {
-    console.warn('Using baseline events catalogue:', err);
-    return INITIAL_EVENTS;
+    console.warn('Unable to read public events:', err);
+    return [];
   }
 }
 
 export async function fetchPublicDrinks(): Promise<DrinkItem[]> {
-  if (!db) return INITIAL_DRINKS;
+  if (!db) return [];
   try {
     const q = query(collection(db, 'drinks'), where('available', '==', true), limit(100));
     const snap = await getDocs(q);
-    if (snap.empty) return INITIAL_DRINKS;
+    if (snap.empty) return [];
     const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<DrinkItem, 'id'>) }));
     return rows.sort((a, b) => a.sortOrder - b.sortOrder);
   } catch (err) {
-    console.warn('Using baseline drinks menu:', err);
-    return INITIAL_DRINKS;
+    console.warn('Unable to read public drinks:', err);
+    return [];
   }
 }
 
 export async function fetchPublicGallery(): Promise<GalleryPhoto[]> {
-  if (!db) return INITIAL_GALLERY;
+  if (!db) return [];
   try {
     const q = query(collection(db, 'gallery'), where('published', '==', true), limit(60));
     const snap = await getDocs(q);
-    if (snap.empty) return INITIAL_GALLERY;
+    if (snap.empty) return [];
     const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<GalleryPhoto, 'id'>) }));
     return rows.sort((a, b) => a.sortOrder - b.sortOrder);
   } catch (err) {
-    console.warn('Using baseline gallery:', err);
-    return INITIAL_GALLERY;
+    console.warn('Unable to read public gallery:', err);
+    return [];
   }
 }
 
@@ -126,7 +130,7 @@ export interface NewEnquiryInput {
 }
 
 export async function submitEnquiry(input: NewEnquiryInput): Promise<string> {
-  if (!db) throw new Error('Database connection unavailable.');
+  if (!db) throw new Error('Enquiry submission is temporarily unavailable. Please try again shortly.');
   const id = makeSafeId('enq');
   const path = `enquiries/${id}`;
 
@@ -457,34 +461,12 @@ export async function fetchAnalyticsAdmin(): Promise<AnalyticsRecord[]> {
   }
 }
 
-export async function seedInitialCatalogueAdmin(): Promise<void> {
+export async function syncBaselineSettingsAndRedirectsAdmin(): Promise<void> {
   if (!db) return;
   await saveVenueSettingsAdmin(DEFAULT_VENUE_SETTINGS);
-  for (const ev of INITIAL_EVENTS) {
-    const { id, ...rest } = ev;
-    await setDoc(doc(db, 'events', id), {
-      ...rest,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  }
-  for (const gal of INITIAL_GALLERY) {
-    const { id, ...rest } = gal;
-    await setDoc(doc(db, 'gallery', id), {
-      ...rest,
-      createdAt: serverTimestamp(),
-    });
-  }
   for (const red of INITIAL_REDIRECTS) {
     const { id, ...rest } = red;
     await setDoc(doc(db, 'redirects', id), {
-      ...rest,
-      updatedAt: serverTimestamp(),
-    });
-  }
-  for (const drk of INITIAL_DRINKS) {
-    const { id, ...rest } = drk;
-    await setDoc(doc(db, 'drinks', id), {
       ...rest,
       updatedAt: serverTimestamp(),
     });

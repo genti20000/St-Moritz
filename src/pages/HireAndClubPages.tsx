@@ -1,14 +1,11 @@
 import React, { useState } from 'react';
-import { ArrowRight, Check, HelpCircle, ShieldCheck, Users } from 'lucide-react';
+import { ArrowRight, Check, HelpCircle, ShieldCheck } from 'lucide-react';
 import { BookingForm } from '../components/BookingForm';
+import { EditorialMotif } from '../components/EditorialMotif';
 import { LocationSection } from '../components/LocationSection';
 import { VenueImage } from '../components/VenueImage';
-import {
-  FAQ_ITEMS,
-  HERITAGE_TIMELINE,
-  PRESS_COVERAGE,
-  VENUE_IMAGES,
-} from '../data/venueData';
+import { FAQ_ITEMS, HERITAGE_CHAPTERS } from '../data/venueData';
+import { getConsentPreference } from '../lib/analytics';
 import type { EnquiryType, GalleryCategory, GalleryPhoto, PageOverride, VenueSettings } from '../types/venue';
 
 interface HirePageConfig {
@@ -17,10 +14,59 @@ interface HirePageConfig {
   defaultH1: string;
   lead: string;
   enquiryType: EnquiryType;
-  image: string;
-  imageAlt: string;
+  motifVariant: 'lounge' | 'hero' | 'stage' | 'wardour';
   highlights: Array<{ title: string; detail: string }>;
 }
+
+export const RequestTablePage: React.FC<{
+  settings: VenueSettings;
+  override?: PageOverride;
+  onNavigate: (path: string) => void;
+}> = ({ settings, override, onNavigate }) => {
+  const params =
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const initialEvent = params?.get('event') || '';
+
+  return (
+    <div className="max-w-5xl mx-auto px-6 py-14 md:py-20 space-y-10">
+      <header className="space-y-3 max-w-3xl">
+        <p className="text-xs font-mono uppercase tracking-widest text-[#C8A252]">
+          Wardour Street · Soho, London W1
+        </p>
+        <h1 className="font-display text-4xl md:text-5xl text-[#F2ECE1]">
+          {override?.heroHeadline || 'Request a Table'}
+        </h1>
+        <p className="text-base text-[#B4AA9B] leading-relaxed">
+          {override?.introCopy ||
+            'Request a table for drinks or an announced evening at St Moritz Soho. All bookings are by request and confirmed only once our team replies by email.'}
+        </p>
+      </header>
+
+      <BookingForm
+        mode="table"
+        defaultType="Event Reservation"
+        defaultEventSlug={initialEvent}
+        settings={settings}
+        currentPath="/request-a-table"
+        onNavigate={onNavigate}
+      />
+
+      <div className="bg-[#121113] border border-[#F2ECE1]/10 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[#B4AA9B]">
+        <p>Planning an exclusive celebration or full-venue gathering instead?</p>
+        <a
+          href="/private-hire"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate('/private-hire');
+          }}
+          className="text-[#C8A252] hover:underline font-medium whitespace-nowrap"
+        >
+          Switch to Hire the Venue →
+        </a>
+      </div>
+    </div>
+  );
+};
 
 export const HireLandingPage: React.FC<{
   config: HirePageConfig;
@@ -46,7 +92,7 @@ export const HireLandingPage: React.FC<{
               href="#hire-form"
               className="bg-[#6E1423] hover:bg-[#8E1B2E] text-[#F2ECE1] px-6 py-3 text-sm font-medium"
             >
-              Send {config.enquiryType} Brief
+              Send Hire Request
             </a>
             <a
               href="/cocktails-and-drinks-menu"
@@ -56,16 +102,16 @@ export const HireLandingPage: React.FC<{
               }}
               className="border border-[#F2ECE1]/20 hover:border-[#C8A252] text-[#F2ECE1] px-6 py-3 text-sm"
             >
-              View Drinks Menu
+              Bar Programme
             </a>
           </div>
         </div>
-        <div className="lg:col-span-6 aspect-[16/10] overflow-hidden border border-[#F2ECE1]/10">
-          <VenueImage
-            src={config.image}
-            alt={config.imageAlt}
-            priority={true}
-            className="w-full h-full object-cover"
+        <div className="lg:col-span-6">
+          <EditorialMotif
+            variant={config.motifVariant}
+            eyebrow={config.eyebrow}
+            caption="Private Events · Soho W1"
+            className="min-h-[290px] h-full"
           />
         </div>
       </div>
@@ -81,11 +127,13 @@ export const HireLandingPage: React.FC<{
 
       <div id="hire-form">
         <BookingForm
+          mode="hire"
           defaultType={config.enquiryType}
           heading={`Enquire About ${config.eyebrow}`}
-          subheading="Share your preferred date, estimated guest count, and event vision. Note: St Moritz Soho nightclub hire is independent from Meyhane restaurant."
+          subheading="Share your preferred date, start time, and expected guest count. Enquiries are request-only and subject to availability."
           settings={settings}
           currentPath={config.path}
+          onNavigate={onNavigate}
         />
       </div>
     </div>
@@ -95,72 +143,112 @@ export const HireLandingPage: React.FC<{
 export const HIRE_PAGE_CONFIGS: Record<string, HirePageConfig> = {
   '/private-hire': {
     path: '/private-hire',
-    eyebrow: 'Private Hire Soho',
-    defaultH1: 'Private Hire at St Moritz Soho',
-    lead: 'Reserve private burgundy velvet banquettes or hire the entire 159 Wardour Street basement nightclub exclusively for milestone parties, industry gatherings, and live music showcases.',
+    eyebrow: 'Hire the Venue · Soho W1',
+    defaultH1: 'Hire the Venue at St Moritz Soho',
+    lead: 'St Moritz Soho is available for exclusive private hire beneath Wardour Street—ideal for product launches, celebrations, corporate evenings, and intimate gatherings.',
     enquiryType: 'Private Hire',
-    image: VENUE_IMAGES.privateLounge,
-    imageAlt: 'Private hire banquette lounge inside St Moritz Soho',
+    motifVariant: 'lounge',
     highlights: [
-      { title: 'Exclusive Buyouts & Booths', detail: 'Flexible formats from intimate VIP alcove reservations to full basement venue hire with private bar and cloakroom.' },
-      { title: 'In-House Stage & Vinyl Booth', detail: 'Equipped for live bands, acoustic sets, speeches, or twin-turntable DJ sets.' },
-      { title: 'Tailored Bar Packages', detail: 'Pre-ordered Champagne receptions, signature cocktail tokens, and table bottle service.' },
+      {
+        title: 'Exclusive Evenings',
+        detail: 'Private use of the subterranean room for curated celebrations, launches, and bespoke hospitality.',
+      },
+      {
+        title: 'Tailored Bar Service',
+        detail: 'Signature cocktails, mocktails, wines, Champagne, and spirits shaped around your guest list.',
+      },
+      {
+        title: 'Direct Events Planning',
+        detail: 'Work directly with our Soho team to coordinate timings, music direction, and reception flow.',
+      },
     ],
   },
   '/birthday-parties': {
     path: '/birthday-parties',
-    eyebrow: 'Birthday Parties Soho',
-    defaultH1: 'Birthday Parties at St Moritz Soho',
-    lead: 'Celebrate in genuine Soho style beneath Wardour Street. Reserve a velvet alcove for close friends or host a private basement party with your own DJs and late-night bar service.',
+    eyebrow: 'Birthday Celebrations',
+    defaultH1: 'Birthday Celebrations at St Moritz Soho',
+    lead: 'Host a milestone birthday beneath Wardour Street in London W1—with reserved tables or private venue hire tailored to your guests.',
     enquiryType: 'Birthday Party',
-    image: VENUE_IMAGES.privateLounge,
-    imageAlt: 'Velvet birthday party booth with champagne service at St Moritz Soho',
+    motifVariant: 'lounge',
     highlights: [
-      { title: 'Velvet Booth Packages', detail: 'Dedicated table host, chilled Champagne or spirit bottle service, and priority guest-list entry.' },
-      { title: 'Live Music or Club Nights', detail: 'Coincide your celebration with our scheduled Rhythm & Blues, Soul, or Mala Vida club nights.' },
-      { title: 'Central Soho Access', detail: 'Five minutes from Oxford Circus and Tottenham Court Road Underground stations.' },
+      {
+        title: 'Private Room or Tables',
+        detail: 'Request an intimate table for close friends or enquire about full exclusive evening hire.',
+      },
+      {
+        title: 'Celebratory Pours',
+        detail: 'Enjoy Champagne, signature cocktails, and attentive table service throughout your evening.',
+      },
+      {
+        title: 'Central Soho Location',
+        detail: 'A discreet West End setting beneath Wardour Street for late-night celebrations.',
+      },
     ],
   },
   '/corporate-events': {
     path: '/corporate-events',
-    eyebrow: 'Corporate Events Soho',
-    defaultH1: 'Corporate Events & Film Wraps in Soho',
-    lead: 'Steps from Wardour Street’s film studios, post-production houses, and creative agencies—St Moritz Soho offers an atmospheric, discreet backdrop for wrap parties, client receptions, and brand launches.',
+    eyebrow: 'Corporate Events',
+    defaultH1: 'Corporate Events & Receptions in Soho',
+    lead: 'A discreet subterranean setting in London W1 for client hospitality, company celebrations, wrap gatherings, and private brand evenings.',
     enquiryType: 'Corporate Event',
-    image: VENUE_IMAGES.heroBasement,
-    imageAlt: 'St Moritz Soho main room prepared for corporate reception and film wrap party',
+    motifVariant: 'hero',
     highlights: [
-      { title: 'Film & Agency Heritage', detail: 'Historically frequented by London musicians, writers, and creative directors in the heart of Soho.' },
-      { title: 'Turnkey Hospitality', detail: 'Dedicated bar team, signature cocktail menus, bar snacks, and sound engineering support.' },
-      { title: 'Discretion Assured', detail: 'Private street-level welcome and self-contained subterranean room away from public passers-by.' },
+      {
+        title: 'Discreet Hospitality',
+        detail: 'A self-contained Soho room away from street-level footfall for private company evenings.',
+      },
+      {
+        title: 'Bespoke Drinks Planning',
+        detail: 'Curated reception serves, cocktails, and non-alcoholic pairings prepared in advance.',
+      },
+      {
+        title: 'Custom Music Direction',
+        detail: 'Accommodate ambient vinyl, DJ sets, or live accompaniment tailored to your brief.',
+      },
     ],
   },
   '/christmas-parties': {
     path: '/christmas-parties',
-    eyebrow: 'Christmas Parties Soho',
+    eyebrow: 'Christmas Parties',
     defaultH1: 'Christmas Parties in Soho',
-    lead: 'Avoid sterile hotel ballrooms. Book an authentic Soho basement institution with warm tungsten lighting, burgundy leather booths, Champagne by the glass or bottle, and live bands or vinyl DJs.',
+    lead: 'Step away from sterile banqueting halls. Enquire early for festive private hire and seasonal group gatherings at St Moritz Soho.',
     enquiryType: 'Christmas Party',
-    image: VENUE_IMAGES.privateLounge,
-    imageAlt: 'Candlelit festive private lounge at St Moritz Soho',
+    motifVariant: 'lounge',
     highlights: [
-      { title: 'November & December Dates', detail: 'Early booking recommended for Thursday, Friday, and Saturday festive buyouts or group tables.' },
-      { title: 'Live Band & DJ Curation', detail: 'Choose from Soho jazz quartets, R&B horns, or all-vinyl party selectors.' },
-      { title: 'Champagne & Cocktails', detail: 'Moët & Chandon, Veuve Clicquot, Ruinart, Dom Pérignon, and seasonal house serves.' },
+      {
+        title: 'Seasonal Dates',
+        detail: 'Request preferred November or December dates early for private hire or group tables.',
+      },
+      {
+        title: 'Warm Subterranean Character',
+        detail: 'An established 1960 Soho institution suited to candlelit winter hospitality.',
+      },
+      {
+        title: 'Bespoke Group Briefs',
+        detail: 'Share your headcount, timing, and drinks preferences so our team can tailor a proposal.',
+      },
     ],
   },
   '/venue-hire-for-promoters': {
     path: '/venue-hire-for-promoters',
-    eyebrow: 'Promoter & Label Hire',
+    eyebrow: 'Promoters & Curators',
     defaultH1: 'Venue Hire for Promoters & Curators',
-    lead: 'St Moritz Soho welcomes independent club promoters, record labels, and live music curators looking to stage nights in a storied 1960 Wardour Street basement room.',
+    lead: 'Independent live music curators and club promoters are invited to submit programming proposals for evenings beneath Wardour Street.',
     enquiryType: 'Promoter Hire',
-    image: VENUE_IMAGES.djVinyl,
-    imageAlt: 'Twin turntables and rotary mixer in the St Moritz Soho DJ booth',
+    motifVariant: 'stage',
     highlights: [
-      { title: 'Stage & DJ Booth', detail: 'Compact live band stage plus dedicated DJ booth with twin turntables and club PA.' },
-      { title: 'Built-In Soho Credibility', detail: 'Decades of rock, punk, ska, and club folklore from Gaz’s Rockin’ Blues to Blow Up.' },
-      { title: 'Co-Promoted Calendar Slots', detail: 'Midweek showcase and weekend late-night slots reviewed directly by venue management.' },
+      {
+        title: 'Music-First Culture',
+        detail: 'A room rooted in over sixty years of Soho live performance and late-night music.',
+      },
+      {
+        title: 'Programming Proposals',
+        detail: 'Share your concept, prospective dates, and artist line-up directly with management.',
+      },
+      {
+        title: 'Flexible Formats',
+        detail: 'Suitable for curated showcases, album launches, listening sessions, and late club nights.',
+      },
     ],
   },
 };
@@ -168,7 +256,8 @@ export const HIRE_PAGE_CONFIGS: Record<string, HirePageConfig> = {
 export const MembershipPage: React.FC<{
   settings: VenueSettings;
   override?: PageOverride;
-}> = ({ settings, override }) => {
+  onNavigate?: (path: string) => void;
+}> = ({ settings, override, onNavigate }) => {
   return (
     <div className="max-w-6xl mx-auto px-6 py-14 md:py-20 space-y-14">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
@@ -177,28 +266,37 @@ export const MembershipPage: React.FC<{
             Early-Access Membership · Est. 1960
           </p>
           <h1 className="font-display text-4xl md:text-5xl text-[#F2ECE1]">
-            {override?.heroHeadline || 'Early-Access Membership at St Moritz Soho'}
+            {override?.heroHeadline || 'Early-Access Membership'}
           </h1>
           <p className="text-base text-[#B4AA9B] leading-relaxed">
             {override?.introCopy ||
-              'St Moritz Soho is open to everyone. Membership is for those who want priority access to our reservations system before tables open generally, alongside personal invitations to curated nights before public release. It is not a closed bar—it is simply the best way to be here.'}
+              'St Moritz Soho is open to everyone. Membership is for those who want priority access to our reservations before tables open generally, alongside personal invitations to events announced to members first. It is not a private bar—it is simply the best way to be here.'}
           </p>
         </div>
-        <div className="lg:col-span-5 aspect-[3/4] max-h-[420px] overflow-hidden border border-[#F2ECE1]/10">
-          <VenueImage
-            src={VENUE_IMAGES.wardourEntrance}
-            alt="Discreet Wardour Street entrance to St Moritz Soho"
-            priority={true}
-            className="w-full h-full object-cover"
+        <div className="lg:col-span-5">
+          <EditorialMotif
+            variant="wardour"
+            eyebrow="First In. Always."
+            caption="Early-Access Membership"
+            className="min-h-[280px] h-full"
           />
         </div>
       </div>
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-6 border-t border-[#F2ECE1]/10 pt-10">
         {[
-          { title: 'Early Reservations Access', body: 'Book your table before general release—priority access to every date.' },
-          { title: 'Priority Event Invitations', body: 'Personal invitations to launch nights, anniversaries, and intimate showcases announced to members first.' },
-          { title: 'Guest Privileges & Discretion', body: 'Extend priority access to guests in your party. Member lists and bookings remain strictly confidential.' },
+          {
+            title: 'Early Reservations Access',
+            body: 'Request your table before reservations open more widely.',
+          },
+          {
+            title: 'Priority Event Invitations',
+            body: 'Receive personal invitations to evenings announced to members first.',
+          },
+          {
+            title: 'Discretion as Standard',
+            body: 'We do not publish member lists or share your personal details.',
+          },
         ].map((item) => (
           <div key={item.title} className="bg-[#121113] border border-[#F2ECE1]/10 p-6 space-y-2">
             <div className="flex items-center gap-2 text-[#C8A252]">
@@ -211,11 +309,13 @@ export const MembershipPage: React.FC<{
       </section>
 
       <BookingForm
+        mode="general"
         defaultType="Membership Application"
         heading="Apply for Membership"
-        subheading="Membership is by selection and subject to an annual fee; places are reviewed on a rolling basis. Please tell us a little about yourself and any referral in the notes below."
+        subheading="We review every application personally. Tell us a little about yourself and how you heard about St Moritz Soho."
         settings={settings}
         currentPath="/membership"
+        onNavigate={onNavigate}
       />
     </div>
   );
@@ -229,62 +329,35 @@ export const HistoryPage: React.FC<{ override?: PageOverride; onNavigate: (path:
     <div className="max-w-5xl mx-auto px-6 py-14 md:py-20 space-y-14">
       <header className="space-y-4">
         <p className="text-xs font-mono uppercase tracking-widest text-[#C8A252]">
-          1960–Present · 159 Wardour Street
+          Est. 1960 · Soho, London W1
         </p>
         <h1 className="font-display text-4xl md:text-5xl text-[#F2ECE1]">
-          {override?.heroHeadline || 'History of St Moritz Soho — Since 1960'}
+          {override?.heroHeadline || 'Beneath Wardour Street Since 1960'}
         </h1>
         <p className="text-base text-[#B4AA9B] leading-relaxed">
           {override?.introCopy ||
-            'An authentic record of one of Soho’s longest-surviving independent music and nightlife institutions.'}
+            'For over sixty years, St Moritz Soho has stood at the heart of London’s most storied neighbourhood.'}
         </p>
       </header>
 
-      <div className="aspect-[16/9] overflow-hidden border border-[#F2ECE1]/10">
-        <VenueImage
-          src={VENUE_IMAGES.heroBasement}
-          alt="Historic underground basement room of St Moritz Soho at 159 Wardour Street"
-          priority={true}
-          className="w-full h-full object-cover"
-        />
-      </div>
+      <EditorialMotif
+        variant="wardour"
+        eyebrow="Est. 1960 · Over 60 Years in Soho"
+        caption="A Discreet Venue. A Living Legacy."
+        className="min-h-[260px]"
+      />
 
       <section className="space-y-6">
-        {HERITAGE_TIMELINE.map((entry) => (
-          <div key={entry.year} className="bg-[#121113] border border-[#F2ECE1]/10 p-6 md:p-8 space-y-2">
-            <span className="text-xs font-mono text-[#C8A252] tabular-nums">{entry.year}</span>
+        {HERITAGE_CHAPTERS.map((entry) => (
+          <div key={entry.era} className="bg-[#121113] border border-[#F2ECE1]/10 p-6 md:p-8 space-y-2">
+            <span className="text-xs font-mono text-[#C8A252]">{entry.era}</span>
             <h2 className="font-display text-2xl md:text-3xl text-[#F2ECE1]">{entry.title}</h2>
             <p className="text-sm text-[#B4AA9B] leading-relaxed">{entry.body}</p>
           </div>
         ))}
       </section>
 
-      <section className="bg-[#121113] border border-[#C8A252]/30 p-6 space-y-3">
-        <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#C8A252]">
-          <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-          <span>Brand Distinction: St Moritz Soho &amp; Meyhane</span>
-        </div>
-        <p className="text-sm text-[#B4AA9B] leading-relaxed">
-          Following recent transitions at 159 Wardour Street, the street-level dining space now
-          operates independently as Meyhane restaurant. St Moritz Soho remains the dedicated
-          subterranean nightclub, live music venue, and late-night cocktail bar downstairs.
-        </p>
-      </section>
-
-      <section className="space-y-5">
-        <h2 className="font-display text-3xl text-[#F2ECE1]">Press Archive</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {PRESS_COVERAGE.map((p) => (
-            <div key={p.publication} className="bg-[#121113] border border-[#F2ECE1]/10 p-5 space-y-2">
-              <p className="font-display text-xl text-[#F2ECE1]">{p.publication}</p>
-              <p className="text-xs text-[#C8A252]">{p.context}</p>
-              <p className="text-xs text-[#B4AA9B] leading-relaxed">{p.excerpt}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <div className="pt-2">
+      <div className="flex flex-wrap gap-3 pt-2">
         <a
           href="/whats-on"
           onClick={(e) => {
@@ -293,18 +366,29 @@ export const HistoryPage: React.FC<{ override?: PageOverride; onNavigate: (path:
           }}
           className="inline-flex items-center gap-2 bg-[#6E1423] hover:bg-[#8E1B2E] text-[#F2ECE1] px-6 py-3 text-sm font-medium"
         >
-          <span>Explore Upcoming Nights</span>
+          <span>View What’s On</span>
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
+        </a>
+        <a
+          href="/request-a-table"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate('/request-a-table');
+          }}
+          className="border border-[#F2ECE1]/20 hover:border-[#C8A252] text-[#F2ECE1] px-6 py-3 text-sm"
+        >
+          Request a Table
         </a>
       </div>
     </div>
   );
 };
 
-export const GalleryPage: React.FC<{ gallery: GalleryPhoto[]; override?: PageOverride }> = ({
-  gallery,
-  override,
-}) => {
+export const GalleryPage: React.FC<{
+  gallery: GalleryPhoto[];
+  override?: PageOverride;
+  onNavigate?: (path: string) => void;
+}> = ({ gallery, override, onNavigate }) => {
   const categories: Array<'All' | GalleryCategory> = [
     'All',
     'The Room',
@@ -321,57 +405,91 @@ export const GalleryPage: React.FC<{ gallery: GalleryPhoto[]; override?: PageOve
     <div className="max-w-6xl mx-auto px-6 py-14 md:py-20 space-y-10">
       <header className="space-y-3 max-w-2xl">
         <p className="text-xs font-mono uppercase tracking-widest text-[#C8A252]">
-          159 Wardour Street · Soho
+          Wardour Street · Soho W1
         </p>
         <h1 className="font-display text-4xl md:text-5xl text-[#F2ECE1]">
-          {override?.heroHeadline || 'Inside St Moritz Soho — Venue Gallery'}
+          {override?.heroHeadline || 'Inside St Moritz Soho'}
         </h1>
         <p className="text-base text-[#B4AA9B]">
           {override?.introCopy ||
-            'Genuine atmosphere from our subterranean main room, live basement stage, vinyl booth, and mahogany bar.'}
+            'An intimate late-night room beneath Wardour Street, established in 1960.'}
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-2">
-        {categories.map((c) => (
-          <button
-            key={c}
-            type="button"
-            onClick={() => setCat(c)}
-            className={`px-4 py-2 text-xs font-medium transition-colors cursor-pointer ${
-              cat === c
-                ? 'bg-[#6E1423] text-[#F2ECE1]'
-                : 'bg-[#121113] text-[#B4AA9B] border border-[#F2ECE1]/10 hover:text-[#F2ECE1]'
-            }`}
-          >
-            {c}
-          </button>
-        ))}
-      </div>
+      {gallery.length === 0 ? (
+        <div className="space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <EditorialMotif variant="hero" eyebrow="The Room" caption="Soho, London W1" className="min-h-[260px]" />
+            <EditorialMotif variant="stage" eyebrow="Live Music" caption="Wardour Street Stage" className="min-h-[260px]" />
+            <EditorialMotif variant="bar" eyebrow="The Bar" caption="Precision & Provenance" className="min-h-[260px]" />
+          </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filtered.map((photo) => (
-          <button
-            key={photo.id}
-            type="button"
-            onClick={() => setActivePhoto(photo)}
-            className="text-left group bg-[#121113] border border-[#F2ECE1]/10 hover:border-[#C8A252]/40 transition-colors overflow-hidden cursor-pointer"
-          >
-            <div className="aspect-[4/3] overflow-hidden">
-              <VenueImage
-                src={photo.imageUrl}
-                alt={photo.altText}
-                className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-              />
+          <div className="bg-[#121113] border border-[#F2ECE1]/10 p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="font-display text-2xl text-[#F2ECE1]">Venue Photography</h2>
+              <p className="text-sm text-[#B4AA9B] leading-relaxed">
+                Authentic venue photographs will be published here when added by management. For
+                private hire walkthroughs or event briefs, contact our team.
+              </p>
             </div>
-            <div className="p-4 space-y-1">
-              <p className="text-xs font-mono text-[#C8A252]">{photo.category}</p>
-              <h2 className="font-display text-xl text-[#F2ECE1]">{photo.title}</h2>
-              {photo.caption && <p className="text-xs text-[#B4AA9B]">{photo.caption}</p>}
-            </div>
-          </button>
-        ))}
-      </div>
+            <a
+              href="/private-hire"
+              onClick={(e) => {
+                if (onNavigate) {
+                  e.preventDefault();
+                  onNavigate('/private-hire');
+                }
+              }}
+              className="bg-[#6E1423] hover:bg-[#8E1B2E] text-[#F2ECE1] px-5 py-2.5 text-xs font-medium whitespace-nowrap shrink-0"
+            >
+              Hire the Venue
+            </a>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-2">
+            {categories.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCat(c)}
+                className={`px-4 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                  cat === c
+                    ? 'bg-[#6E1423] text-[#F2ECE1]'
+                    : 'bg-[#121113] text-[#B4AA9B] border border-[#F2ECE1]/10 hover:text-[#F2ECE1]'
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filtered.map((photo) => (
+              <button
+                key={photo.id}
+                type="button"
+                onClick={() => setActivePhoto(photo)}
+                className="text-left group bg-[#121113] border border-[#F2ECE1]/10 hover:border-[#C8A252]/40 transition-colors overflow-hidden cursor-pointer"
+              >
+                <div className="aspect-[4/3] overflow-hidden">
+                  <VenueImage
+                    src={photo.imageUrl}
+                    alt={photo.altText}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                  />
+                </div>
+                <div className="p-4 space-y-1">
+                  <p className="text-xs font-mono text-[#C8A252]">{photo.category}</p>
+                  <h2 className="font-display text-xl text-[#F2ECE1]">{photo.title}</h2>
+                  {photo.caption && <p className="text-xs text-[#B4AA9B]">{photo.caption}</p>}
+                </div>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       {activePhoto && (
         <div
@@ -413,10 +531,11 @@ export const GalleryPage: React.FC<{ gallery: GalleryPhoto[]; override?: PageOve
 export const ContactDirectionsPage: React.FC<{
   settings: VenueSettings;
   override?: PageOverride;
-}> = ({ settings, override }) => {
+  onNavigate?: (path: string) => void;
+}> = ({ settings, override, onNavigate }) => {
   const params =
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-  const initialType = (params?.get('type') as EnquiryType) || 'Event Reservation';
+  const initialType = (params?.get('type') as EnquiryType) || 'General Enquiry';
   const initialEvent = params?.get('event') || '';
 
   return (
@@ -424,26 +543,28 @@ export const ContactDirectionsPage: React.FC<{
       <div className="max-w-6xl mx-auto px-6 pt-14 md:pt-20 pb-12 space-y-10">
         <header className="space-y-3 max-w-3xl">
           <p className="text-xs font-mono uppercase tracking-widest text-[#C8A252]">
-            159 Wardour Street · Soho, London W1F 8WL
+            Wardour Street · Soho, London W1
           </p>
           <h1 className="font-display text-4xl md:text-5xl text-[#F2ECE1]">
-            {override?.heroHeadline || 'Contact, Directions & Reservations'}
+            {override?.heroHeadline || 'Contact & Enquiries'}
           </h1>
           <p className="text-base text-[#B4AA9B]">
             {override?.introCopy ||
-              'Book a table, arrange private hire, or contact our Soho floor desk directly.'}
+              'Submit a table request, private hire brief, membership enquiry, or general question to the St Moritz Soho team.'}
           </p>
         </header>
 
         <BookingForm
+          mode="general"
           defaultType={initialType}
           defaultEventSlug={initialEvent}
           settings={settings}
           currentPath="/contact-and-directions"
+          onNavigate={onNavigate}
         />
       </div>
 
-      <LocationSection settings={settings} currentPath="/contact-and-directions" />
+      <LocationSection settings={settings} onNavigate={onNavigate} />
     </div>
   );
 };
@@ -463,7 +584,7 @@ export const FaqPage: React.FC<{ override?: PageOverride; onNavigate: (path: str
           {override?.heroHeadline || 'Frequently Asked Questions'}
         </h1>
         <p className="text-base text-[#B4AA9B]">
-          Everything you need to know before descending beneath 159 Wardour Street.
+          Key information for planning a visit or private evening at St Moritz Soho.
         </p>
       </header>
 
@@ -477,10 +598,7 @@ export const FaqPage: React.FC<{ override?: PageOverride; onNavigate: (path: str
       </div>
 
       <div className="bg-[#121113] border border-[#F2ECE1]/10 p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Users className="w-5 h-5 text-[#C8A252]" aria-hidden="true" />
-          <p className="text-sm text-[#F2ECE1]">Still have a question for our bookings team?</p>
-        </div>
+        <p className="text-sm text-[#F2ECE1]">Need help with a specific request?</p>
         <a
           href="/contact-and-directions"
           onClick={(e) => {
@@ -489,7 +607,179 @@ export const FaqPage: React.FC<{ override?: PageOverride; onNavigate: (path: str
           }}
           className="bg-[#6E1423] hover:bg-[#8E1B2E] text-[#F2ECE1] px-5 py-2.5 text-xs font-medium"
         >
-          Contact St Moritz Soho
+          Send an Enquiry
+        </a>
+      </div>
+    </div>
+  );
+};
+
+export const PrivacyPage: React.FC<{ onNavigate: (path: string) => void }> = ({ onNavigate }) => {
+  const consentPref = getConsentPreference();
+
+  return (
+    <div className="max-w-4xl mx-auto px-6 py-14 md:py-20 space-y-10">
+      <header className="space-y-3 border-b border-[#F2ECE1]/10 pb-8">
+        <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#C8A252]">
+          <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+          <span>UK GDPR &amp; PECR Transparency</span>
+        </div>
+        <h1 className="font-display text-4xl md:text-5xl text-[#F2ECE1]">
+          Privacy &amp; Cookie Notice
+        </h1>
+        <p className="text-sm text-[#B4AA9B] leading-relaxed">
+          This notice explains how this website collects, stores, and handles personal data when
+          you submit a request or browse St Moritz Soho.
+        </p>
+      </header>
+
+      <div className="space-y-8 text-sm text-[#B4AA9B] leading-relaxed">
+        <section className="space-y-2">
+          <h2 className="font-display text-2xl text-[#F2ECE1]">1. Data Submitted Through Forms</h2>
+          <p>
+            When you submit a Table Request, Hire the Venue brief, Membership Application, or
+            General Enquiry, the details you enter—your name, email address, optional telephone
+            number, preferred date, preferred arrival time, guest count, message notes, and whether
+            you opt into programme updates—are stored securely in Google Cloud Firestore for review
+            by authorised St Moritz Soho management.
+          </p>
+          <p>
+            If campaign parameters (such as <code>utm_source</code>, <code>utm_medium</code>, or{' '}
+            <code>utm_campaign</code>) or an Instagram/Google referrer were present when you opened
+            the site, those attribution labels are held temporarily in your browser{' '}
+            <code>sessionStorage</code> (<code>stmoritz_utm_attribution_v1</code>) and attached to
+            submitted enquiries.
+          </p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-display text-2xl text-[#F2ECE1]">2. Why We Use Your Data</h2>
+          <p>
+            Your enquiry details are used solely to review and respond to your request (or, if you
+            explicitly ticked the opt-in box, to send future St Moritz Soho invitations and news).
+            Submitting a form sends a request only and does not create an automated payment or
+            guaranteed booking.
+          </p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-display text-2xl text-[#F2ECE1]">
+            3. Browser Storage, Cookies &amp; Optional Analytics
+          </h2>
+          <p>
+            We record your privacy choice in <code>localStorage</code> under{' '}
+            <code>stmoritz_pecr_consent_v1</code> (either <em>Essential Only</em> or{' '}
+            <em>Analytics On</em>). Current setting on this browser:{' '}
+            <span className="font-mono text-[#C8A252]">{consentPref}</span>.
+          </p>
+          <p>
+            Optional conversion events (recording form submission type and page path in Firestore{' '}
+            <code>analyticsEvents</code>, plus optional Google Analytics 4 / Google Tag Manager
+            scripts when configured by the site owner) only run if you select{' '}
+            <strong>Accept Analytics</strong>. If you select <strong>Essential Only</strong> or make
+            no selection, optional analytics remain disabled.
+          </p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-display text-2xl text-[#F2ECE1]">4. Management Access &amp; Your Rights</h2>
+          <p>
+            Submitted enquiries are restricted by Firestore security rules so only authenticated,
+            authorised venue administrators can view or update them. Under UK data protection law,
+            you may request access to, correction of, or deletion of your submitted details at any
+            time by contacting our team via the{' '}
+            <a
+              href="/contact-and-directions?type=General+Enquiry"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/contact-and-directions?type=General+Enquiry');
+              }}
+              className="text-[#C8A252] underline"
+            >
+              Enquiries page
+            </a>
+            .
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+};
+
+export const MemberAccessPage: React.FC<{ onNavigate: (path: string) => void }> = ({
+  onNavigate,
+}) => {
+  return (
+    <div className="max-w-3xl mx-auto px-6 py-16 md:py-24 space-y-8">
+      <div className="bg-[#121113] border border-[#C8A252]/30 p-8 md:p-10 space-y-5">
+        <p className="text-xs font-mono uppercase tracking-widest text-[#C8A252]">
+          Member Pathway · St Moritz Soho
+        </p>
+        <h1 className="font-display text-3xl md:text-4xl text-[#F2ECE1]">Member Access</h1>
+        <p className="text-sm text-[#B4AA9B] leading-relaxed">
+          Early-Access Membership invitations and priority table requests are coordinated directly
+          with the St Moritz Soho team rather than via a public self-service login on this preview
+          site.
+        </p>
+        <div className="flex flex-wrap gap-3 pt-2">
+          <a
+            href="/membership"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/membership');
+            }}
+            className="bg-[#6E1423] hover:bg-[#8E1B2E] text-[#F2ECE1] px-5 py-3 text-xs font-medium"
+          >
+            Apply for Early-Access Membership
+          </a>
+          <a
+            href="/request-a-table"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/request-a-table');
+            }}
+            className="border border-[#F2ECE1]/20 hover:border-[#C8A252] text-[#F2ECE1] px-5 py-3 text-xs"
+          >
+            Request a Table
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const CareersPage: React.FC<{ onNavigate: (path: string) => void }> = ({ onNavigate }) => {
+  return (
+    <div className="max-w-4xl mx-auto px-6 py-14 md:py-20 space-y-8">
+      <header className="space-y-3">
+        <p className="text-xs font-mono uppercase tracking-widest text-[#C8A252]">
+          Hospitality · Soho, London W1
+        </p>
+        <h1 className="font-display text-4xl md:text-5xl text-[#F2ECE1]">Careers at St Moritz Soho</h1>
+        <p className="text-base text-[#B4AA9B] leading-relaxed max-w-2xl">
+          St Moritz Soho is built on hospitality, craft, and discretion. If you are an experienced
+          bartender, host, or floor professional interested in working with our team, please share
+          your details via our general enquiry form.
+        </p>
+      </header>
+
+      <div className="bg-[#121113] border border-[#F2ECE1]/10 p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="font-display text-2xl text-[#F2ECE1]">Register Hospitality Interest</h2>
+          <p className="text-xs text-[#B4AA9B]">
+            No specific vacancies are advertised publicly at this moment; speculative introductions
+            are welcomed.
+          </p>
+        </div>
+        <a
+          href="/contact-and-directions?type=General+Enquiry"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate('/contact-and-directions?type=General+Enquiry');
+          }}
+          className="bg-[#6E1423] hover:bg-[#8E1B2E] text-[#F2ECE1] px-5 py-3 text-xs font-medium whitespace-nowrap shrink-0"
+        >
+          Send Introduction
         </a>
       </div>
     </div>
@@ -501,11 +791,10 @@ export const NotFoundPage: React.FC<{ onNavigate: (path: string) => void }> = ({
     <div className="max-w-3xl mx-auto px-6 py-24 text-center space-y-6">
       <p className="text-xs font-mono uppercase tracking-widest text-[#C8A252]">HTTP 404</p>
       <h1 className="font-display text-4xl md:text-5xl text-[#F2ECE1]">
-        This Room Could Not Be Found
+        This Page Could Not Be Found
       </h1>
       <p className="text-sm text-[#B4AA9B] max-w-md mx-auto leading-relaxed">
-        The page you requested has moved or does not exist. Explore What’s On or return to 159
-        Wardour Street.
+        The link may have moved or no longer exists. Explore What’s On or return to St Moritz Soho.
       </p>
       <div className="flex flex-wrap justify-center gap-4 pt-2">
         <a
@@ -519,14 +808,14 @@ export const NotFoundPage: React.FC<{ onNavigate: (path: string) => void }> = ({
           Return Home
         </a>
         <a
-          href="/whats-on"
+          href="/request-a-table"
           onClick={(e) => {
             e.preventDefault();
-            onNavigate('/whats-on');
+            onNavigate('/request-a-table');
           }}
           className="border border-[#F2ECE1]/20 hover:border-[#C8A252] text-[#F2ECE1] px-6 py-3 text-sm"
         >
-          Browse What’s On
+          Request a Table
         </a>
       </div>
     </div>
