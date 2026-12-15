@@ -20,8 +20,20 @@ import type {
   VenueSettings,
 } from './src/types/venue.ts';
 
-const rootDir = import.meta.dirname;
-const isProd = process.env.NODE_ENV === 'production';
+function resolveRootDir(): string {
+  const cwd = process.cwd();
+  if (
+    fs.existsSync(path.resolve(cwd, 'dist/client/index.html')) ||
+    fs.existsSync(path.resolve(cwd, 'package.json'))
+  ) {
+    return cwd;
+  }
+  return import.meta.dirname;
+}
+
+const rootDir = resolveRootDir();
+const isVercel = Boolean(process.env.VERCEL);
+const isProd = process.env.NODE_ENV === 'production' || isVercel;
 
 interface FirebaseAppletCfg {
   projectId: string;
@@ -214,7 +226,7 @@ function getBaseUrl(req: express.Request): string {
   return resolveBaseUrl(`${proto}://${host}`);
 }
 
-async function startServer() {
+export async function createApp(): Promise<express.Express> {
   const app = express();
   app.set('trust proxy', true);
 
@@ -227,8 +239,16 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(path.resolve(rootDir, 'dist/client'), { index: false }));
-    app.use('/src/assets', express.static(path.resolve(rootDir, 'dist/client/src/assets')));
+    const clientDir = path.resolve(rootDir, 'dist/client');
+    app.use(
+      '/assets',
+      express.static(path.resolve(clientDir, 'assets'), {
+        maxAge: '1y',
+        immutable: true,
+      }),
+    );
+    app.use(express.static(clientDir, { index: false }));
+    app.use('/src/assets', express.static(path.resolve(clientDir, 'src/assets')));
   }
 
   app.get('/robots.txt', (req, res) => {
@@ -345,10 +365,24 @@ async function startServer() {
     }
   });
 
-  const port = Number(process.env.PORT) || 3000;
-  app.listen(port, '0.0.0.0', () => {
-    console.log(`St Moritz Soho server listening on http://0.0.0.0:${port}`);
-  });
+  return app;
 }
 
-startServer();
+let appPromise: Promise<express.Express> | null = null;
+
+export default async function handler(req: express.Request, res: express.Response) {
+  if (!appPromise) {
+    appPromise = createApp();
+  }
+  const app = await appPromise;
+  return app(req, res);
+}
+
+if (!isVercel) {
+  createApp().then((app) => {
+    const port = Number(process.env.PORT) || 3000;
+    app.listen(port, '0.0.0.0', () => {
+      console.log(`St Moritz Soho server listening on http://0.0.0.0:${port}`);
+    });
+  });
+}

@@ -1,7 +1,12 @@
 import React from 'react';
 import { ArrowRight, Calendar, GlassWater, Music, Users } from 'lucide-react';
-import { EditorialMotif } from '../components/EditorialMotif';
-import { HERITAGE_CHAPTERS, VERIFIED_DRINK_CATEGORIES } from '../data/venueData';
+import { EditorialPhotoFrame, VenueImage } from '../components/VenueImage';
+import {
+  CURATED_EDITORIAL_IMAGES,
+  HERITAGE_ARTIST_PORTRAITS,
+  HERITAGE_CHAPTERS,
+  VERIFIED_DRINK_CATEGORIES,
+} from '../data/venueData';
 import type { DrinkItem, PageOverride, VenueEvent, VenueSettings } from '../types/venue';
 
 interface HomePageProps {
@@ -89,10 +94,13 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
 
           <div className="lg:col-span-5">
-            <EditorialMotif
-              variant="hero"
+            <EditorialPhotoFrame
+              src={CURATED_EDITORIAL_IMAGES.sohoNight.src}
+              alt={CURATED_EDITORIAL_IMAGES.sohoNight.alt}
               eyebrow="Est. 1960 · Soho W1"
               caption="Live Music · Cocktails · Late Nights"
+              attribution={CURATED_EDITORIAL_IMAGES.sohoNight.attribution}
+              priority={true}
               className="min-h-[340px] lg:min-h-[420px]"
             />
           </div>
@@ -199,79 +207,111 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* 3. Live Music & The Bar */}
       <section className="py-16 md:py-20 bg-[#121113] border-y border-[#F2ECE1]/10">
         <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <div className="bg-[#09090A] border border-[#F2ECE1]/10 p-7 md:p-9 flex flex-col justify-between space-y-6">
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#C8A252]">
-                <Music className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Live Music &amp; Late Nights</span>
-              </div>
-              <h2 className="font-display text-3xl text-[#F2ECE1]">
-                An Intimate Soho Room
-              </h2>
-              <p className="text-sm text-[#B4AA9B] leading-relaxed">
-                Designed around close-quarters live music and late-night atmosphere beneath Wardour
-                Street—welcoming performers, selectors, and guests who value character over spectacle.
-              </p>
+          <div className="bg-[#09090A] border border-[#F2ECE1]/10 flex flex-col justify-between overflow-hidden">
+            <div className="relative aspect-[16/9] overflow-hidden border-b border-[#F2ECE1]/10">
+              <VenueImage
+                src={CURATED_EDITORIAL_IMAGES.liveStage.src}
+                alt={CURATED_EDITORIAL_IMAGES.liveStage.alt}
+                className="w-full h-full object-cover"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-[#09090A]/80 via-transparent to-transparent"
+              />
+              <span className="absolute bottom-2.5 right-3 text-[10px] font-mono text-[#B4AA9B]/85">
+                {CURATED_EDITORIAL_IMAGES.liveStage.attribution}
+              </span>
             </div>
-            <div className="flex flex-wrap gap-4 pt-2 border-t border-[#F2ECE1]/10 text-xs">
-              <a
-                href="/live-music"
-                onClick={(e) => go(e, '/live-music')}
-                className="text-[#C8A252] hover:underline font-medium"
-              >
-                Live Music →
-              </a>
-              <a
-                href="/djs-and-club-nights"
-                onClick={(e) => go(e, '/djs-and-club-nights')}
-                className="text-[#C8A252] hover:underline font-medium"
-              >
-                DJs &amp; Club Nights →
-              </a>
+            <div className="p-7 md:p-9 flex-1 flex flex-col justify-between space-y-6">
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#C8A252]">
+                  <Music className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Live Music &amp; Late Nights</span>
+                </div>
+                <h2 className="font-display text-3xl text-[#F2ECE1]">
+                  An Intimate Soho Room
+                </h2>
+                <p className="text-sm text-[#B4AA9B] leading-relaxed">
+                  Designed around close-quarters live music and late-night atmosphere beneath Wardour
+                  Street—welcoming performers, selectors, and guests who value character over spectacle.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-4 pt-2 border-t border-[#F2ECE1]/10 text-xs">
+                <a
+                  href="/live-music"
+                  onClick={(e) => go(e, '/live-music')}
+                  className="text-[#C8A252] hover:underline font-medium"
+                >
+                  Live Music →
+                </a>
+                <a
+                  href="/djs-and-club-nights"
+                  onClick={(e) => go(e, '/djs-and-club-nights')}
+                  className="text-[#C8A252] hover:underline font-medium"
+                >
+                  DJs &amp; Club Nights →
+                </a>
+              </div>
             </div>
           </div>
 
-          <div className="bg-[#09090A] border border-[#F2ECE1]/10 p-7 md:p-9 flex flex-col justify-between space-y-6">
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#C8A252]">
-                <GlassWater className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>The Bar Programme</span>
-              </div>
-              <h2 className="font-display text-3xl text-[#F2ECE1]">
-                Crafted for Precision &amp; Pleasure
-              </h2>
-              <p className="text-sm text-[#B4AA9B] leading-relaxed">
-                Every pour is considered—from timeless classics to house creations carrying the spirit
-                of Soho.
-              </p>
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                {VERIFIED_DRINK_CATEGORIES.map((item) => (
-                  <div key={item.category} className="border-l border-[#C8A252]/40 pl-3 py-0.5">
-                    <p className="text-xs font-medium text-[#F2ECE1]">{item.category}</p>
-                  </div>
-                ))}
-              </div>
-              {drinks.length > 0 && (
-                <p className="text-xs font-mono text-[#C8A252] pt-1">
-                  {drinks.length} seasonal pours published on our drinks list.
-                </p>
-              )}
+          <div className="bg-[#09090A] border border-[#F2ECE1]/10 flex flex-col justify-between overflow-hidden">
+            <div className="relative aspect-[16/9] overflow-hidden border-b border-[#F2ECE1]/10">
+              <VenueImage
+                src={CURATED_EDITORIAL_IMAGES.espressoMartini.src}
+                alt={CURATED_EDITORIAL_IMAGES.espressoMartini.alt}
+                className="w-full h-full object-cover"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-[#09090A]/80 via-transparent to-transparent"
+              />
+              <span className="absolute bottom-2.5 right-3 text-[10px] font-mono text-[#B4AA9B]/85">
+                {CURATED_EDITORIAL_IMAGES.espressoMartini.attribution}
+              </span>
             </div>
-            <div className="flex flex-wrap gap-4 pt-2 border-t border-[#F2ECE1]/10 text-xs">
-              <a
-                href="/cocktails-and-drinks-menu"
-                onClick={(e) => go(e, '/cocktails-and-drinks-menu')}
-                className="text-[#C8A252] hover:underline font-medium"
-              >
-                View Bar Programme →
-              </a>
-              <a
-                href="/late-night-bar-soho"
-                onClick={(e) => go(e, '/late-night-bar-soho')}
-                className="text-[#C8A252] hover:underline font-medium"
-              >
-                Late-Night Bar →
-              </a>
+            <div className="p-7 md:p-9 flex-1 flex flex-col justify-between space-y-6">
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#C8A252]">
+                  <GlassWater className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>The Bar Programme</span>
+                </div>
+                <h2 className="font-display text-3xl text-[#F2ECE1]">
+                  Crafted for Precision &amp; Pleasure
+                </h2>
+                <p className="text-sm text-[#B4AA9B] leading-relaxed">
+                  Every pour is considered—from timeless classics to house creations carrying the spirit
+                  of Soho.
+                </p>
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  {VERIFIED_DRINK_CATEGORIES.map((item) => (
+                    <div key={item.category} className="border-l border-[#C8A252]/40 pl-3 py-0.5">
+                      <p className="text-xs font-medium text-[#F2ECE1]">{item.category}</p>
+                    </div>
+                  ))}
+                </div>
+                {drinks.length > 0 && (
+                  <p className="text-xs font-mono text-[#C8A252] pt-1">
+                    {drinks.length} seasonal pours published on our drinks list.
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-4 pt-2 border-t border-[#F2ECE1]/10 text-xs">
+                <a
+                  href="/cocktails-and-drinks-menu"
+                  onClick={(e) => go(e, '/cocktails-and-drinks-menu')}
+                  className="text-[#C8A252] hover:underline font-medium"
+                >
+                  View Bar Programme →
+                </a>
+                <a
+                  href="/late-night-bar-soho"
+                  onClick={(e) => go(e, '/late-night-bar-soho')}
+                  className="text-[#C8A252] hover:underline font-medium"
+                >
+                  Late-Night Bar →
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -327,13 +367,53 @@ export const HomePage: React.FC<HomePageProps> = ({
               Read Our Story →
             </a>
           </div>
-          <div className="grid grid-cols-1 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {HERITAGE_CHAPTERS.map((chapter) => (
               <div key={chapter.era} className="bg-[#121113] border border-[#F2ECE1]/10 p-5 space-y-1.5">
                 <span className="text-[11px] font-mono text-[#C8A252]">{chapter.era}</span>
                 <h3 className="font-display text-xl text-[#F2ECE1]">{chapter.title}</h3>
                 <p className="text-xs text-[#B4AA9B] leading-relaxed">{chapter.body}</p>
               </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="lg:col-span-12 pt-6 border-t border-[#F2ECE1]/10 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <p className="text-xs font-mono uppercase tracking-widest text-[#C8A252]">
+                Archive &amp; Stage Alumni
+              </p>
+              <h3 className="font-display text-2xl md:text-3xl text-[#F2ECE1]">
+                Icons Beneath Wardour Street
+              </h3>
+            </div>
+            <p className="text-xs text-[#B4AA9B]">
+              Performance &amp; portrait archive of musicians and regulars from St Moritz’s story.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {HERITAGE_ARTIST_PORTRAITS.map((artist) => (
+              <a
+                key={artist.id}
+                href="/history-of-st-moritz"
+                onClick={(e) => go(e, '/history-of-st-moritz')}
+                className="group bg-[#121113] border border-[#F2ECE1]/10 hover:border-[#C8A252]/40 transition-colors overflow-hidden flex flex-col"
+              >
+                <div className="aspect-[4/3] overflow-hidden bg-[#09090A]">
+                  <VenueImage
+                    src={artist.src}
+                    alt={artist.alt}
+                    className={`w-full h-full object-cover ${artist.objectPosition || 'object-top'} grayscale-[25%] group-hover:grayscale-0 group-hover:scale-[1.03] transition-all duration-300`}
+                  />
+                </div>
+                <div className="p-3.5 space-y-0.5 flex-1">
+                  <p className="font-display text-base text-[#F2ECE1] leading-snug">{artist.name}</p>
+                  <p className="text-[11px] text-[#C8A252]">{artist.role}</p>
+                  <p className="text-[10px] font-mono text-[#B4AA9B]/70 pt-0.5">{artist.attribution}</p>
+                </div>
+              </a>
             ))}
           </div>
         </div>

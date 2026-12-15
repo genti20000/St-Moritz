@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { ArrowRight, Calendar, Clock, Disc3, GlassWater, Music, Sparkles } from 'lucide-react';
 import { BookingForm } from '../components/BookingForm';
 import { EditorialMotif } from '../components/EditorialMotif';
-import { VenueImage } from '../components/VenueImage';
-import { VERIFIED_DRINK_CATEGORIES } from '../data/venueData';
+import { EditorialPhotoFrame, VenueImage } from '../components/VenueImage';
+import { CURATED_EDITORIAL_IMAGES, VERIFIED_DRINK_CATEGORIES } from '../data/venueData';
 import type { DrinkCategory, DrinkItem, EventCategory, PageOverride, VenueEvent, VenueSettings } from '../types/venue';
 
 interface ProgrammeProps {
@@ -296,10 +296,13 @@ export const LiveMusicPage: React.FC<ProgrammeProps> = ({ events, override, onNa
           </div>
         </div>
         <div className="lg:col-span-6">
-          <EditorialMotif
-            variant="stage"
+          <EditorialPhotoFrame
+            src={CURATED_EDITORIAL_IMAGES.liveStage.src}
+            alt={CURATED_EDITORIAL_IMAGES.liveStage.alt}
             eyebrow="Live Music Room"
             caption="Intimate Sound in Soho W1"
+            attribution={CURATED_EDITORIAL_IMAGES.liveStage.attribution}
+            priority={true}
             className="min-h-[300px] h-full"
           />
         </div>
@@ -388,10 +391,13 @@ export const DjClubNightsPage: React.FC<ProgrammeProps> = ({ events, override, o
           </div>
         </div>
         <div className="lg:col-span-6">
-          <EditorialMotif
-            variant="hero"
+          <EditorialPhotoFrame
+            src={CURATED_EDITORIAL_IMAGES.djDeck.src}
+            alt={CURATED_EDITORIAL_IMAGES.djDeck.alt}
             eyebrow="After Dark"
             caption="Late Nights Beneath Wardour Street"
+            attribution={CURATED_EDITORIAL_IMAGES.djDeck.attribution}
+            priority={true}
             className="min-h-[300px] h-full"
           />
         </div>
@@ -479,10 +485,13 @@ export const LateNightBarPage: React.FC<ProgrammeProps> = ({ settings, override,
           </div>
         </div>
         <div className="lg:col-span-6">
-          <EditorialMotif
-            variant="bar"
+          <EditorialPhotoFrame
+            src={CURATED_EDITORIAL_IMAGES.spiritsGlass.src}
+            alt={CURATED_EDITORIAL_IMAGES.spiritsGlass.alt}
             eyebrow="Precision & Provenance"
             caption="Cocktails · Champagne · Digestifs"
+            attribution={CURATED_EDITORIAL_IMAGES.spiritsGlass.attribution}
+            priority={true}
             className="min-h-[300px] h-full"
           />
         </div>
@@ -531,6 +540,25 @@ export const DrinksMenuPage: React.FC<ProgrammeProps> = ({ drinks, override, onN
             'Every pour is considered—from the classics that never age to house creations that carry the spirit of Soho.'}
         </p>
       </header>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <EditorialPhotoFrame
+          src={CURATED_EDITORIAL_IMAGES.espressoMartini.src}
+          alt={CURATED_EDITORIAL_IMAGES.espressoMartini.alt}
+          eyebrow="House & Classic Serves"
+          caption="Signature Cocktails"
+          attribution={CURATED_EDITORIAL_IMAGES.espressoMartini.attribution}
+          className="aspect-[16/9]"
+        />
+        <EditorialPhotoFrame
+          src={CURATED_EDITORIAL_IMAGES.amberPour.src}
+          alt={CURATED_EDITORIAL_IMAGES.amberPour.alt}
+          eyebrow="Cellar & Late Pours"
+          caption="Wines, Champagne & Spirits"
+          attribution={CURATED_EDITORIAL_IMAGES.amberPour.attribution}
+          className="aspect-[16/9]"
+        />
+      </div>
 
       {drinks.length === 0 ? (
         <div className="space-y-8">
@@ -635,10 +663,13 @@ export const PostTheatrePage: React.FC<ProgrammeProps> = ({ settings, override, 
           </p>
         </div>
         <div className="lg:col-span-6">
-          <EditorialMotif
-            variant="lounge"
+          <EditorialPhotoFrame
+            src={CURATED_EDITORIAL_IMAGES.candleLounge.src}
+            alt={CURATED_EDITORIAL_IMAGES.candleLounge.alt}
             eyebrow="Evening Hospitality"
             caption="After the Curtain Falls"
+            attribution={CURATED_EDITORIAL_IMAGES.candleLounge.attribution}
+            priority={true}
             className="min-h-[280px] h-full"
           />
         </div>

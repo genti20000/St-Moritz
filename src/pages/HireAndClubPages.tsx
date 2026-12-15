@@ -1,10 +1,15 @@
 import React, { useState } from 'react';
 import { ArrowRight, Check, HelpCircle, ShieldCheck } from 'lucide-react';
 import { BookingForm } from '../components/BookingForm';
-import { EditorialMotif } from '../components/EditorialMotif';
 import { LocationSection } from '../components/LocationSection';
-import { VenueImage } from '../components/VenueImage';
-import { FAQ_ITEMS, HERITAGE_CHAPTERS } from '../data/venueData';
+import { EditorialPhotoFrame, VenueImage } from '../components/VenueImage';
+import {
+  CURATED_EDITORIAL_GALLERY,
+  CURATED_EDITORIAL_IMAGES,
+  FAQ_ITEMS,
+  HERITAGE_ARTIST_PORTRAITS,
+  HERITAGE_CHAPTERS,
+} from '../data/venueData';
 import { getConsentPreference } from '../lib/analytics';
 import type { EnquiryType, GalleryCategory, GalleryPhoto, PageOverride, VenueSettings } from '../types/venue';
 
@@ -107,12 +112,27 @@ export const HireLandingPage: React.FC<{
           </div>
         </div>
         <div className="lg:col-span-6">
-          <EditorialMotif
-            variant={config.motifVariant}
-            eyebrow={config.eyebrow}
-            caption="Private Events · Soho W1"
-            className="min-h-[290px] h-full"
-          />
+          {(() => {
+            const visual =
+              config.motifVariant === 'stage'
+                ? CURATED_EDITORIAL_IMAGES.liveStage
+                : config.motifVariant === 'hero'
+                  ? CURATED_EDITORIAL_IMAGES.sohoNight
+                  : config.motifVariant === 'wardour'
+                    ? CURATED_EDITORIAL_IMAGES.djVinyl
+                    : CURATED_EDITORIAL_IMAGES.candleLounge;
+            return (
+              <EditorialPhotoFrame
+                src={visual.src}
+                alt={visual.alt}
+                eyebrow={config.eyebrow}
+                caption="Private Events · Soho W1"
+                attribution={visual.attribution}
+                priority={true}
+                className="min-h-[290px] h-full"
+              />
+            );
+          })()}
         </div>
       </div>
 
@@ -274,10 +294,13 @@ export const MembershipPage: React.FC<{
           </p>
         </div>
         <div className="lg:col-span-5">
-          <EditorialMotif
-            variant="wardour"
+          <EditorialPhotoFrame
+            src={CURATED_EDITORIAL_IMAGES.candleLounge.src}
+            alt={CURATED_EDITORIAL_IMAGES.candleLounge.alt}
             eyebrow="First In. Always."
             caption="Early-Access Membership"
+            attribution={CURATED_EDITORIAL_IMAGES.candleLounge.attribution}
+            priority={true}
             className="min-h-[280px] h-full"
           />
         </div>
@@ -340,14 +363,17 @@ export const HistoryPage: React.FC<{ override?: PageOverride; onNavigate: (path:
         </p>
       </header>
 
-      <EditorialMotif
-        variant="wardour"
+      <EditorialPhotoFrame
+        src={CURATED_EDITORIAL_IMAGES.sohoNight.src}
+        alt={CURATED_EDITORIAL_IMAGES.sohoNight.alt}
         eyebrow="Est. 1960 · Over 60 Years in Soho"
         caption="A Discreet Venue. A Living Legacy."
-        className="min-h-[260px]"
+        attribution={CURATED_EDITORIAL_IMAGES.sohoNight.attribution}
+        priority={true}
+        className="min-h-[260px] sm:min-h-[320px]"
       />
 
-      <section className="space-y-6">
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {HERITAGE_CHAPTERS.map((entry) => (
           <div key={entry.era} className="bg-[#121113] border border-[#F2ECE1]/10 p-6 md:p-8 space-y-2">
             <span className="text-xs font-mono text-[#C8A252]">{entry.era}</span>
@@ -355,6 +381,44 @@ export const HistoryPage: React.FC<{ override?: PageOverride; onNavigate: (path:
             <p className="text-sm text-[#B4AA9B] leading-relaxed">{entry.body}</p>
           </div>
         ))}
+      </section>
+
+      <section className="space-y-6 border-t border-[#F2ECE1]/10 pt-10">
+        <div className="space-y-1.5">
+          <p className="text-xs font-mono uppercase tracking-widest text-[#C8A252]">
+            Stage Alumni &amp; Regulars
+          </p>
+          <h2 className="font-display text-3xl text-[#F2ECE1]">
+            Famous Faces of St Moritz Soho
+          </h2>
+          <p className="text-sm text-[#B4AA9B] max-w-2xl leading-relaxed">
+            Archival live concert and portrait photographs of musicians and regulars woven into six
+            decades beneath Wardour Street.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
+          {HERITAGE_ARTIST_PORTRAITS.map((artist) => (
+            <figure
+              key={artist.id}
+              className="bg-[#121113] border border-[#F2ECE1]/10 overflow-hidden flex flex-col"
+            >
+              <div className="aspect-[4/3] overflow-hidden bg-[#09090A]">
+                <VenueImage
+                  src={artist.src}
+                  alt={artist.alt}
+                  className={`w-full h-full object-cover ${artist.objectPosition || 'object-top'}`}
+                />
+              </div>
+              <figcaption className="p-4 space-y-1 flex-1">
+                <p className="text-[11px] font-mono text-[#C8A252]">{artist.era}</p>
+                <p className="font-display text-lg text-[#F2ECE1] leading-snug">{artist.name}</p>
+                <p className="text-xs text-[#B4AA9B]">{artist.role}</p>
+                <p className="text-[10px] font-mono text-[#B4AA9B]/75 pt-1">{artist.attribution}</p>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
       </section>
 
       <div className="flex flex-wrap gap-3 pt-2">
@@ -399,7 +463,22 @@ export const GalleryPage: React.FC<{
   const [cat, setCat] = useState<'All' | GalleryCategory>('All');
   const [activePhoto, setActivePhoto] = useState<GalleryPhoto | null>(null);
 
-  const filtered = cat === 'All' ? gallery : gallery.filter((g) => g.category === cat);
+  const combinedGallery: Array<GalleryPhoto & { attribution?: string }> =
+    gallery.length > 0
+      ? gallery
+      : CURATED_EDITORIAL_GALLERY.map((item, idx) => ({
+          id: item.id,
+          title: item.title,
+          category: item.category,
+          imageUrl: item.src,
+          altText: item.alt,
+          caption: item.caption,
+          attribution: item.attribution,
+          sortOrder: idx + 1,
+          published: true,
+        }));
+
+  const filtered = cat === 'All' ? combinedGallery : combinedGallery.filter((g) => g.category === cat);
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-14 md:py-20 space-y-10">
@@ -416,79 +495,122 @@ export const GalleryPage: React.FC<{
         </p>
       </header>
 
-      {gallery.length === 0 ? (
-        <div className="space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <EditorialMotif variant="hero" eyebrow="The Room" caption="Soho, London W1" className="min-h-[260px]" />
-            <EditorialMotif variant="stage" eyebrow="Live Music" caption="Wardour Street Stage" className="min-h-[260px]" />
-            <EditorialMotif variant="bar" eyebrow="The Bar" caption="Precision & Provenance" className="min-h-[260px]" />
-          </div>
+      <div className="flex flex-wrap gap-2">
+        {categories.map((c) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => setCat(c)}
+            className={`px-4 py-2 text-xs font-medium transition-colors cursor-pointer ${
+              cat === c
+                ? 'bg-[#6E1423] text-[#F2ECE1]'
+                : 'bg-[#121113] text-[#B4AA9B] border border-[#F2ECE1]/10 hover:text-[#F2ECE1]'
+            }`}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
 
-          <div className="bg-[#121113] border border-[#F2ECE1]/10 p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <h2 className="font-display text-2xl text-[#F2ECE1]">Venue Photography</h2>
-              <p className="text-sm text-[#B4AA9B] leading-relaxed">
-                Authentic venue photographs will be published here when added by management. For
-                private hire walkthroughs or event briefs, contact our team.
-              </p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {filtered.map((photo) => (
+          <button
+            key={photo.id}
+            type="button"
+            onClick={() => setActivePhoto(photo)}
+            className="text-left group bg-[#121113] border border-[#F2ECE1]/10 hover:border-[#C8A252]/40 transition-colors overflow-hidden cursor-pointer flex flex-col"
+          >
+            <div className="aspect-[4/3] overflow-hidden w-full">
+              <VenueImage
+                src={photo.imageUrl}
+                alt={photo.altText}
+                className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+              />
             </div>
-            <a
-              href="/private-hire"
-              onClick={(e) => {
-                if (onNavigate) {
-                  e.preventDefault();
-                  onNavigate('/private-hire');
-                }
-              }}
-              className="bg-[#6E1423] hover:bg-[#8E1B2E] text-[#F2ECE1] px-5 py-2.5 text-xs font-medium whitespace-nowrap shrink-0"
-            >
-              Hire the Venue
-            </a>
-          </div>
-        </div>
-      ) : (
-        <>
-          <div className="flex flex-wrap gap-2">
-            {categories.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setCat(c)}
-                className={`px-4 py-2 text-xs font-medium transition-colors cursor-pointer ${
-                  cat === c
-                    ? 'bg-[#6E1423] text-[#F2ECE1]'
-                    : 'bg-[#121113] text-[#B4AA9B] border border-[#F2ECE1]/10 hover:text-[#F2ECE1]'
-                }`}
-              >
-                {c}
-              </button>
-            ))}
+            <div className="p-4 space-y-1 flex-1">
+              <p className="text-xs font-mono text-[#C8A252]">{photo.category}</p>
+              <h2 className="font-display text-xl text-[#F2ECE1]">{photo.title}</h2>
+              {photo.caption && <p className="text-xs text-[#B4AA9B]">{photo.caption}</p>}
+              {photo.attribution && (
+                <p className="text-[10px] font-mono text-[#B4AA9B]/75 pt-1">{photo.attribution}</p>
+              )}
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {(cat === 'All' || cat === 'Heritage') && (
+        <section className="space-y-5 pt-4 border-t border-[#F2ECE1]/10">
+          <div className="space-y-1">
+            <p className="text-xs font-mono uppercase tracking-widest text-[#C8A252]">
+              Heritage &amp; Stage Alumni
+            </p>
+            <h2 className="font-display text-2xl md:text-3xl text-[#F2ECE1]">
+              Musicians &amp; Regulars of St Moritz
+            </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filtered.map((photo) => (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
+            {HERITAGE_ARTIST_PORTRAITS.map((artist) => (
               <button
-                key={photo.id}
+                key={artist.id}
                 type="button"
-                onClick={() => setActivePhoto(photo)}
-                className="text-left group bg-[#121113] border border-[#F2ECE1]/10 hover:border-[#C8A252]/40 transition-colors overflow-hidden cursor-pointer"
+                onClick={() =>
+                  setActivePhoto({
+                    id: artist.id,
+                    title: artist.name,
+                    category: 'Heritage',
+                    imageUrl: artist.src,
+                    altText: artist.alt,
+                    caption: `${artist.role} (${artist.era}) · ${artist.attribution}`,
+                    sortOrder: 0,
+                    published: true,
+                  })
+                }
+                className="text-left group bg-[#121113] border border-[#F2ECE1]/10 hover:border-[#C8A252]/40 transition-colors overflow-hidden cursor-pointer flex flex-col"
               >
-                <div className="aspect-[4/3] overflow-hidden">
+                <div className="aspect-[4/3] overflow-hidden w-full bg-[#09090A]">
                   <VenueImage
-                    src={photo.imageUrl}
-                    alt={photo.altText}
-                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                    src={artist.src}
+                    alt={artist.alt}
+                    className={`w-full h-full object-cover ${artist.objectPosition || 'object-top'} group-hover:scale-[1.03] transition-transform duration-300`}
                   />
                 </div>
-                <div className="p-4 space-y-1">
-                  <p className="text-xs font-mono text-[#C8A252]">{photo.category}</p>
-                  <h2 className="font-display text-xl text-[#F2ECE1]">{photo.title}</h2>
-                  {photo.caption && <p className="text-xs text-[#B4AA9B]">{photo.caption}</p>}
+                <div className="p-4 space-y-1 flex-1">
+                  <p className="text-[11px] font-mono text-[#C8A252]">{artist.era}</p>
+                  <h3 className="font-display text-lg text-[#F2ECE1] leading-snug">{artist.name}</h3>
+                  <p className="text-xs text-[#B4AA9B]">{artist.role}</p>
+                  <p className="text-[10px] font-mono text-[#B4AA9B]/75 pt-0.5">{artist.attribution}</p>
                 </div>
               </button>
             ))}
           </div>
-        </>
+        </section>
+      )}
+
+      {gallery.length === 0 && (
+        <div className="bg-[#121113] border border-[#F2ECE1]/10 p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="font-display text-2xl text-[#F2ECE1]">Curated Soho &amp; Nightlife Imagery</h2>
+            <p className="text-xs text-[#B4AA9B] leading-relaxed max-w-2xl">
+              Showing curated Creative Commons Soho and nightlife photography above alongside full
+              photographer credits. Venue-specific photographs published by management also appear
+              here automatically. For private hire walkthroughs, contact our team.
+            </p>
+          </div>
+          <a
+            href="/private-hire"
+            onClick={(e) => {
+              if (onNavigate) {
+                e.preventDefault();
+                onNavigate('/private-hire');
+              }
+            }}
+            className="bg-[#6E1423] hover:bg-[#8E1B2E] text-[#F2ECE1] px-5 py-2.5 text-xs font-medium whitespace-nowrap shrink-0"
+          >
+            Hire the Venue
+          </a>
+        </div>
       )}
 
       {activePhoto && (

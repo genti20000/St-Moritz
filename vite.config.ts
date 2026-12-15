@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({ isSsrBuild }) => {
   const rootDir = import.meta.dirname;
   return {
     plugins: [
@@ -42,9 +42,26 @@ export default defineConfig(() => {
         '@': path.resolve(rootDir, '.'),
       },
     },
-    build: {
-      chunkSizeWarningLimit: 800,
-    },
+    build: isSsrBuild
+      ? {}
+      : {
+          chunkSizeWarningLimit: 600,
+          rolldownOptions: {
+            output: {
+              manualChunks(id) {
+                if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) {
+                  return 'firebase-vendor';
+                }
+                if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
+                  return 'react-vendor';
+                }
+                if (id.includes('node_modules/lucide-react')) {
+                  return 'icons-vendor';
+                }
+              },
+            },
+          },
+        },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       hmr: process.env.DISABLE_HMR !== 'true',

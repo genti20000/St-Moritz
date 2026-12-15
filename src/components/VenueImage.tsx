@@ -44,3 +44,62 @@ export const VenueImage: React.FC<VenueImageProps> = ({
     />
   );
 };
+
+interface EditorialPhotoFrameProps {
+  src: string;
+  alt: string;
+  eyebrow?: string;
+  caption?: string;
+  attribution?: string;
+  priority?: boolean;
+  className?: string;
+}
+
+export const EditorialPhotoFrame: React.FC<EditorialPhotoFrameProps> = ({
+  src,
+  alt,
+  eyebrow,
+  caption,
+  attribution,
+  priority = false,
+  className = '',
+}) => {
+  return (
+    <figure
+      className={`relative overflow-hidden bg-[#121113] border border-[#C8A252]/25 flex flex-col justify-end ${className}`}
+    >
+      <VenueImage
+        src={src}
+        alt={alt}
+        priority={priority}
+        className="absolute inset-0 w-full h-full object-cover"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-t from-[#09090A] via-[#09090A]/45 to-[#6E1423]/15"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-3 border border-[#C8A252]/20"
+      />
+      {(eyebrow || caption || attribution) && (
+        <figcaption className="relative z-10 p-5 sm:p-6 space-y-1">
+          {eyebrow && (
+            <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#C8A252]">
+              {eyebrow}
+            </p>
+          )}
+          {caption && (
+            <p className="font-display text-xl sm:text-2xl text-[#F2ECE1] leading-snug">
+              {caption}
+            </p>
+          )}
+          {attribution && (
+            <p className="text-[10px] font-mono text-[#B4AA9B]/85 pt-0.5">{attribution}</p>
+          )}
+        </figcaption>
+      )}
+    </figure>
+  );
+};
+

@@ -1,4 +1,9 @@
-import { DEFAULT_VENUE_SETTINGS, FAQ_ITEMS, INITIAL_EVENTS } from '../data/venueData';
+import {
+  CURATED_EDITORIAL_IMAGES,
+  DEFAULT_VENUE_SETTINGS,
+  FAQ_ITEMS,
+  INITIAL_EVENTS,
+} from '../data/venueData';
 import type { PageOverride, VenueEvent } from '../types/venue';
 
 export interface RouteMetaConfig {
@@ -23,6 +28,7 @@ export const ROUTE_META_MAP: Record<string, RouteMetaConfig> = {
       'St Moritz Soho beneath Wardour Street in Soho, London W1. Established 1960: live music, cocktails, late nights, membership, table requests, and private hire.',
     h1: 'St Moritz Soho',
     breadcrumbName: 'Home',
+    ogImage: CURATED_EDITORIAL_IMAGES.sohoNight.src,
   },
   '/whats-on': {
     slug: '/whats-on',
@@ -47,6 +53,7 @@ export const ROUTE_META_MAP: Record<string, RouteMetaConfig> = {
       'Six decades of live music beneath Wardour Street in Soho, London W1. View confirmed live evenings or submit a booking or artist brief.',
     h1: 'Live Music Beneath Wardour Street',
     breadcrumbName: 'Live Music',
+    ogImage: CURATED_EDITORIAL_IMAGES.liveStage.src,
   },
   '/djs-and-club-nights': {
     slug: '/djs-and-club-nights',
@@ -55,6 +62,7 @@ export const ROUTE_META_MAP: Record<string, RouteMetaConfig> = {
       'Late-night club sessions and vinyl-led evenings beneath Wardour Street in Soho. Explore confirmed dates or request a table.',
     h1: 'DJs & Late-Night Club Culture in Soho',
     breadcrumbName: 'DJs & Club Nights',
+    ogImage: CURATED_EDITORIAL_IMAGES.djDeck.src,
   },
   '/late-night-bar-soho': {
     slug: '/late-night-bar-soho',
@@ -63,6 +71,7 @@ export const ROUTE_META_MAP: Record<string, RouteMetaConfig> = {
       'A discreet subterranean bar beneath Wardour Street, Soho W1. Signature cocktails, mocktails, wines, Champagne, and late-night hospitality.',
     h1: 'Late-Night Bar Beneath Wardour Street',
     breadcrumbName: 'Late-Night Bar Soho',
+    ogImage: CURATED_EDITORIAL_IMAGES.spiritsGlass.src,
   },
   '/cocktails-and-drinks-menu': {
     slug: '/cocktails-and-drinks-menu',
@@ -71,6 +80,7 @@ export const ROUTE_META_MAP: Record<string, RouteMetaConfig> = {
       'Our bar programme is built around precision, provenance, and pleasure: signature cocktails, mocktails, wines & Champagne, spirits, and digestifs.',
     h1: 'Cocktails & Drinks Programme',
     breadcrumbName: 'Cocktails & Drinks',
+    ogImage: CURATED_EDITORIAL_IMAGES.espressoMartini.src,
   },
   '/private-hire': {
     slug: '/private-hire',
@@ -79,6 +89,7 @@ export const ROUTE_META_MAP: Record<string, RouteMetaConfig> = {
       'Enquire about hiring St Moritz Soho beneath Wardour Street for private celebrations, product launches, corporate evenings, and intimate gatherings.',
     h1: 'Hire the Venue at St Moritz Soho',
     breadcrumbName: 'Hire the Venue',
+    ogImage: CURATED_EDITORIAL_IMAGES.candleLounge.src,
   },
   '/birthday-parties': {
     slug: '/birthday-parties',
@@ -145,6 +156,7 @@ export const ROUTE_META_MAP: Record<string, RouteMetaConfig> = {
       'Established 1960 beneath Wardour Street in Soho, London W1—more than sixty years of discreet late-night culture and live music heritage.',
     h1: 'Beneath Wardour Street Since 1960',
     breadcrumbName: 'Heritage',
+    ogImage: CURATED_EDITORIAL_IMAGES.sohoNight.src,
   },
   '/gallery': {
     slug: '/gallery',
@@ -153,6 +165,7 @@ export const ROUTE_META_MAP: Record<string, RouteMetaConfig> = {
       'Visual archive and room photography from St Moritz Soho beneath Wardour Street, London W1.',
     h1: 'Inside St Moritz Soho',
     breadcrumbName: 'Gallery',
+    ogImage: CURATED_EDITORIAL_IMAGES.candleLounge.src,
   },
   '/contact-and-directions': {
     slug: '/contact-and-directions',
@@ -382,7 +395,15 @@ function buildJsonLd(
           addressCountry: 'GB',
         },
       },
-      ...(matchedEvent.imageUrl ? { image: [`${baseUrl}${matchedEvent.imageUrl}`] } : {}),
+      ...(matchedEvent.imageUrl
+        ? {
+            image: [
+              matchedEvent.imageUrl.startsWith('http')
+                ? matchedEvent.imageUrl
+                : `${baseUrl}${matchedEvent.imageUrl}`,
+            ],
+          }
+        : {}),
       description: matchedEvent.description,
       performer: {
         '@type': 'MusicGroup',
