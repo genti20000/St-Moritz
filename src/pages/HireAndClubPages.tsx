@@ -796,8 +796,7 @@ export const PrivacyPage: React.FC<{ onNavigate: (path: string) => void }> = ({ 
           </p>
           <p>
             Optional conversion events (recording form submission type and page path in Firestore{' '}
-            <code>analyticsEvents</code>, plus optional Google Analytics 4 / Google Tag Manager
-            scripts when configured by the site owner) only run if you select{' '}
+            <code>analyticsEvents</code>) only run if you select{' '}
             <strong>Accept Analytics</strong>. If you select <strong>Essential Only</strong> or make
             no selection, optional analytics remain disabled.
           </p>

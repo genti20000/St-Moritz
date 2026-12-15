@@ -77,34 +77,10 @@ export function bootstrapAnalyticsScripts(): void {
   if (getConsentPreference() !== 'all') return;
   scriptsLoaded = true;
 
-  const ga4Id = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_GA4_MEASUREMENT_ID;
-  const gtmId = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_GTM_ID;
-
   const win = window as unknown as {
     dataLayer?: unknown[];
-    gtag?: (...args: unknown[]) => void;
   };
   win.dataLayer = win.dataLayer || [];
-
-  if (ga4Id && /^G-[A-Z0-9]+$/i.test(ga4Id)) {
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4Id)}`;
-    document.head.appendChild(script);
-    win.gtag = function gtag(...args: unknown[]) {
-      win.dataLayer?.push(args);
-    };
-    win.gtag('js', new Date());
-    win.gtag('config', ga4Id, { anonymize_ip: true });
-  }
-
-  if (gtmId && /^GTM-[A-Z0-9]+$/i.test(gtmId)) {
-    win.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
-    const gtmScript = document.createElement('script');
-    gtmScript.async = true;
-    gtmScript.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`;
-    document.head.appendChild(gtmScript);
-  }
 }
 
 export async function trackConversion(

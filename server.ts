@@ -220,7 +220,6 @@ async function getServerVenueData(): Promise<CachedFirestorePublicData> {
 }
 
 function getBaseUrl(req: express.Request): string {
-  if (process.env.APP_URL) return resolveBaseUrl(process.env.APP_URL);
   const proto = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'https';
   const host = (req.headers['x-forwarded-host'] as string) || req.get('host') || 'www.stmoritzsoho.co.uk';
   return resolveBaseUrl(`${proto}://${host}`);

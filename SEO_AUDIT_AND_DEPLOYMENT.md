@@ -10,7 +10,7 @@
 
 ## 2. Deployment on Vercel (`vercel.json` + `api/index.ts`)
 1. **Serverless SSR Entry:** `vercel.json` sets `"framework": null`, packages `dist/**` and `firebase-applet-config.json` into `api/index.ts`, and rewrites incoming requests through Express SSR (`server.ts`).
-2. **Environment Variables on Vercel:** Set `APP_URL=https://www.stmoritzsoho.co.uk` (optional: `VITE_GA4_MEASUREMENT_ID`, `VITE_GTM_ID`).
+2. **Environment Variables:** None required—canonical URLs resolve automatically from incoming request headers and Firebase client/REST settings come from `firebase-applet-config.json`.
 3. **Build Command:** `bun run build` (runs `vite build --outDir dist/client && vite build --ssr src/entry-server.tsx --outDir dist/server`).
 4. **Firebase Console:** Ensure `www.stmoritzsoho.co.uk` and your `.vercel.app` domain are added to **Firebase Authentication -> Settings -> Authorized domains** for `/admin` Google Sign-In.
 5. **Search Console:** Submit `https://www.stmoritzsoho.co.uk/sitemap.xml` after cutover.
