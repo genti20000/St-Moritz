@@ -3,8 +3,8 @@ import {
   DEFAULT_VENUE_SETTINGS,
   FAQ_ITEMS,
   INITIAL_EVENTS,
-} from '../data/venueData';
-import type { PageOverride, VenueEvent } from '../types/venue';
+} from '../data/venueData.ts';
+import type { PageOverride, VenueEvent } from '../types/venue.ts';
 
 export interface RouteMetaConfig {
   slug: string;

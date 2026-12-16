@@ -6,7 +6,7 @@ import type {
   RedirectRule,
   VenueEvent,
   VenueSettings,
-} from '../types/venue';
+} from '../types/venue.ts';
 
 export const DEFAULT_VENUE_SETTINGS: VenueSettings = {
   venueName: 'St Moritz Soho',

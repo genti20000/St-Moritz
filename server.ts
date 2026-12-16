@@ -1,6 +1,7 @@
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import {
   DEFAULT_VENUE_SETTINGS,
   INITIAL_REDIRECTS,
@@ -330,7 +331,8 @@ export async function createApp(): Promise<express.Express> {
         renderFn = mod.render;
       } else {
         template = fs.readFileSync(path.resolve(rootDir, 'dist/client/index.html'), 'utf8');
-        const mod = await import(path.resolve(rootDir, 'dist/server/entry-server.js'));
+        const entryServerUrl = pathToFileURL(path.resolve(rootDir, 'dist/server/entry-server.js')).href;
+        const mod = await import(entryServerUrl);
         renderFn = mod.render;
       }
 
